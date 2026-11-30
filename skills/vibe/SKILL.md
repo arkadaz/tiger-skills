@@ -1,6 +1,6 @@
 ---
 name: vibe
-description: One entry point for coding work. The user says what they want in plain words. This skill classifies the request (feature, bug fix, refactor, performance, infra, chore, docs, review, question) and conducts the work in a fixed order - a tiger-planner agent reads the project and draws the decision tree, the user is asked every open question and says yes, tiger-engineer agents build each task test-first, every result is checked with a real run, a tiger-reviewer that did not write the code reviews it, and the planner records it under docs/human and docs/agent. Use when the user types /vibe or asks to vibe something, and for any request to build, fix, change, refactor or review code in a project that already has a docs/agent folder.
+description: One entry point for coding work. The user says what they want in plain words. This skill classifies the request (feature, bug fix, refactor, performance, infra, chore, docs, review, question, grill) and conducts the work in a fixed order - a tiger-planner agent reads the project and draws the decision tree, the user is asked every open question and says yes, tiger-engineer agents build each task test-first, every result is checked with a real run, a tiger-reviewer that did not write the code reviews it, and the planner records it under docs/human and docs/agent. Use when the user types /vibe or asks to vibe something, and for any request to build, fix, change, refactor or review code in a project that already has a docs/agent folder.
 ---
 
 # Vibe
@@ -24,8 +24,11 @@ In a plugin install their names start with `tiger-skills:`, as in `tiger-skills:
 - Never load another skill, even one the user names. Pass the request on word for word: the planner and the engineers use that skill inside their own work. The one skill you load is `tiger-grill`, at step 3.
 - Never skip a step because the job looks small, simple or urgent. A single static page goes through every step.
 - Never answer a question for the user, and never build before the user said yes at step 5.
+- Never continue an agent, and never send one a second job. Every job below is a new agent with a fresh context. It gets only the lines its message lists: the user's words, paths, commit ids, earlier replies unchanged, and command output. Never your own summary, opinion or instruction. An agent follows its skill; a line of yours, such as what to keep, what to fix or how to land, overrides that skill and breaks the work.
 
 When you are about to do one of these, start the agent for it instead.
+
+The planner thinks on its own model for `understand` and `answer`: that is where the questions and the ideas come from. For `plan` and `close`, which write down what was already decided, start it with your agent tool's model option set to `sonnet`: in Claude Code that is the Agent tool's `model` field. Where your agent tool has no model option, start it as it is.
 
 Talk to the user in the language they wrote in.
 
@@ -44,10 +47,11 @@ Say the type in one line, such as `Type: bugfix — login rejects valid emails`.
 | docs | only words change | the same as chore |
 | review | "review", "audit", "is this safe" | start one `tiger-reviewer` with the request, and show its findings unchanged |
 | question | they want an answer, not a change | start one `tiger-planner` with `Job: answer` and the request, and show the answer |
+| grill | "grill me", "interview me", "think it through", "what would this need": they want to be asked, not to build | steps 2 and 3 only, then the answers listed back. Nothing is planned, built or written |
 
 "Continue", or a request that picks up a version still being built, starts at step 4.
 
-For steps 2 to 9, put them in your to-do list now, and tick each off when it is done.
+For steps 2 to 9, put them in your to-do list now, and tick each off when it is done. For a grill, put steps 2 and 3 and "list the answers back and stop".
 
 ## 2. Understand
 
@@ -59,18 +63,22 @@ Project: <the folder you are in>
 Request: <the user's words, unchanged>
 ```
 
+For a grill, add the line `Grill only: write nothing.`
+
 An agent's reply is not shown to the user. Print the whole reply, unchanged, with the tree inside a code block exactly as it was drawn.
 
 ## 3. Ask
 
 Load `tiger-grill`. Ask each numbered question from the reply as its "How to ask" says: one at a time, in order, with the answers the planner gave and its recommended one first. Use your question tool when you have one. Otherwise ask in the chat and end your turn. Wait for each answer.
 
-- `Questions: none` goes straight to step 4.
-- A user who only asked to be grilled, or to think it through, gets the answers listed back, and you stop here.
+Then the ideas, when the reply has any: list each one with what it helps and what it adds, and ask "Add any of these?" in one question where the user may pick several, or none. Nothing is picked for them, and "just build it" picks none.
+
+- A grill ends here. List every answer back, each question with the user's answer or the recommended one taken for them, and the ideas they picked. Then stop: no planner, no spec, no branch, no commit. To build it later, the user runs `/vibe` with the request.
+- Otherwise, `Questions: none` and `Ideas: none` go straight to step 4.
 
 ## 4. Plan
 
-Continue the planner from step 2 by sending it this message, so the project is not read twice. Start a new `tiger-planner` only when you cannot continue an agent:
+Start a new `tiger-planner`, on `sonnet`, with this message. It has not seen step 2: the reply and the answers below are all it knows of it.
 
 ```
 Job: plan
@@ -78,16 +86,17 @@ Project: <the folder you are in>
 Request: <the user's words, unchanged>
 Understood: <the whole reply from step 2, unchanged>
 Answers: <each question's number with the user's answer in their words>
+Ideas picked: <the number and words of each idea the user picked, or "none">
 ```
 
-A reply that starts with `Questions:` is asked as in step 3, and this job is sent again with all the answers. Any other reply is the build sheet: the version, the finished tree, and every command you will run.
+A reply that starts with `Questions:` is asked as in step 3, and a new `tiger-planner` gets this job with all the answers. Any other reply is the build sheet: the version, the finished tree, and every command you will run.
 
 ## 5. Confirm
 
 Print the finished tree and the `Done when` lines from the build sheet, ask "Build this?", and end your turn. Always wait here, also when nothing was open.
 
 - Yes: go on.
-- A change: send `Job: plan` again with the change added under `Answers`, then confirm again.
+- A change: start a new `tiger-planner` with `Job: plan` and the change added under `Answers`, then confirm again.
 - No: run the sheet's `Drop` command, say that nothing was built, and stop.
 
 ## 6. Build
@@ -126,11 +135,11 @@ A cherry-pick that stops on a conflict: run `git cherry-pick --abort`, and build
 **After every wave**, of one task or of many, run in this order: each task's own command from the sheet, then `Checks`, then `Map`.
 
 - Something red, or a report that says `failed`: start a new engineer with the same message and the red output added.
-- A report that says `gap`: send `Job: plan` with the gap added under `Answers`, and carry on from the sheet that comes back.
+- A report that says `gap`: start a new `tiger-planner` with `Job: plan` and the gap added under `Answers`, and carry on from the sheet that comes back.
 
 ## 7. Accept
 
-Run every command under `Accept`. Keep what each one printed last.
+Run every command under `Accept`. Keep what each one printed last. A command that could not run, such as one that needs a service that is not up, is not a pass: it is reported as not checked, with the command, so the user can run it.
 
 ## 8. Review
 
@@ -169,7 +178,7 @@ There is no third review.
 
 ## 9. Close
 
-Continue the planner again, or start a new `tiger-planner`:
+Start a new `tiger-planner`, on `sonnet`:
 
 ```
 Job: close
@@ -182,13 +191,15 @@ Open: <the findings that are still open, or "none">
 Engineers: <every engineer's whole report>
 ```
 
+The message is these lines and nothing more. What happens to the version's folder, the branch and the open findings is decided by `tiger-planning`, not by you.
+
 Print its reply, unchanged. That is the report. When the `Type` line from step 2 said another version follows, such as the request after a move into the layers, and this version is done, go back to step 2 with the user's request. Otherwise the report is the last thing you say.
 
 ## When you cannot start agents
 
 Some agents have no way to start another agent. Only then, do each job yourself, in the same order and with the same waits at steps 3 and 5.
 
-- The planner's jobs: load `tiger-planning` and do the job as it is written there.
+- The planner's jobs: load `tiger-planning`, and `tiger-system-design` with `tiger-grill` for a new system, and do the job as it is written there.
 - An engineer's task: load `tiger-code-quality`, `tiger-design-principles`, `tiger-refactoring`, `tiger-hexagonal`, `tiger-verification`, `tiger-performance`, `tiger-logging`, `tiger-configuration` and `tiger-code-map`, and `tiger-fullstack` when the task touches an HTTP API, a Flutter app or containers, then build the task with the task loop from `tiger-verification`.
 - The review: never review what this session built. Skip step 8, close the version, and tell the user to open a new session and run `/vibe review`.
 

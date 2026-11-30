@@ -7,6 +7,8 @@ description: The standard a principal engineer writes code to, as concrete rules
 
 Write code the next person can change safely without asking you. That is the whole standard. Everything below is how.
 
+The request sets the size. Build what it asks for, about as much as a good teammate would write by hand, and nothing more. Every rule below says how to build that. None of them is a reason to add a part.
+
 When two rules pull apart, the reader wins: choose the version a new teammate understands fastest.
 
 This skill is about how the lines read. `tiger-design-principles` is about the shape they sit in. `tiger-refactoring` is about changing code that already exists. `tiger-performance`, `tiger-logging` and `tiger-configuration` cover speed, logs and settings. A principal engineer uses all of them, in any language.

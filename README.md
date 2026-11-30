@@ -1,8 +1,11 @@
 # tiger-skills
 
-Coding with an AI agent, through one command: **`/vibe`**.
+Coding with an AI agent, through two commands that work the same way and differ only in who does the work.
 
-You say what you want. It works out what kind of job it is, has a planner read the project and draw every case as a tree, asks you what is still open, hands the coding to engineer agents that work the way a principal engineer does, has a separate reviewer check the result, and writes down what changed.
+- **`/vibe`**: you say what you want, and agents do it. A planner reads the project, draws every case as a tree, asks you what is still open and offers ideas you can pick. Engineer agents build it the way a principal engineer does, a separate reviewer checks it, and the change is written down.
+- **`/manual`**: you build it yourself, with your session as copilot and teacher. Same skills, same order, but every stage and every few lines of code are shown and explained first, and nothing happens without your yes.
+
+Both build what you asked for and nothing more, and both ask you before they guess.
 
 ## Install
 
@@ -61,6 +64,18 @@ Open your project in the agent and type `/vibe` followed by what you want, in yo
 
 In Claude Code the command's full name is `/tiger-skills:vibe`, and `/vibe` finds it. In pi it is `/vibe`. In other agents it is `/vibe` or `/skill:vibe`.
 
+### Building it yourself, with a copilot: `/manual`
+
+```text
+/manual add CSV export to the orders page
+```
+
+`/vibe` hands the job to the agents. `/manual` does the same job with you at the center and your session as the copilot. It uses the same skills in the same order: it draws the cases, asks you the playbook questions and offers ideas, shows the design, lists the steps, builds test-first, runs the checks, offers an independent review, and records it in the docs. Every stage is explained in plain words and waits for your say.
+
+The code is written one small piece at a time. Your session shows the exact code, where it goes and why, and waits. You say write it, change it, explain more, skip, or "I'll write it", and only then does anything happen. After each piece it runs the tests and shows the result. A piece is a few lines by default. Say "line by line" to go one line at a time, or "bigger steps" for a whole function with its test. Nothing is written, installed or committed without your yes.
+
+It also teaches as it goes, so you learn how, not just get the code. Each stage opens with why it exists. Each piece comes with the idea behind it, such as test first or a rule kept apart from the database, and the other way it could be written and why not. Now and then it offers you the next small piece to write yourself, with a hint, then reads it and explains. Say "less explaining" or "teach me more" to change the depth. It ends with what you learned, one line per idea, with the file where you can see it.
+
 ### What happens
 
 You never pick a mode. It classifies the request and tells you in one line, such as `Type: bugfix — checkout total ignores the coupon`.
@@ -68,7 +83,7 @@ You never pick a mode. It classifies the request and tells you in one line, such
 Your session is only the conductor: it starts the agents, runs the commands they hand it, shows you what came back, and asks you. It writes no code and makes no plan, so it works the same on a small model as on a large one. For anything that changes behavior, the order is fixed:
 
 1. **Understand.** The planner reads the project: the living docs, the code map, then the code and tests the request touches. It draws a decision tree of the request: every condition, every answer it can have, every path. This is how it finds the cases you did not mention. You are shown the tree.
-2. **Ask.** You are asked about every leaf still marked open, one question at a time, each with the answer it recommends.
+2. **Ask.** You are asked about every leaf still marked open, one question at a time, each with the answer it recommends. Then you see the planner's ideas: features it thinks would help, each with who it helps and how much it adds. You pick any, several or none.
 3. **Plan.** The planner writes the spec, with the finished tree in it, and splits the work into tasks.
 4. **Confirm.** You see the finished tree and what "done" means, and it asks "Build this?". Nothing is built before you say yes.
 5. **Build.** One engineer per task, test first. Tasks that share no file are built at the same time.
@@ -86,8 +101,12 @@ Your session is only the conductor: it starts the agents, runs the commands they
 | chore or docs | has it done, runs the checks and tests |
 | review | has a separate reviewer run the tests and checks, and reports problems with their proof |
 | question | answers from the code and changes nothing |
+| grill | "grill me on ...": asks you the playbook questions, offers the ideas, lists your answers back, and writes nothing |
 
 - **It asks about what is open, not about everything.** What the docs and the code already answer is not asked, and neither is anything you answered in an earlier version. Money, permissions, personal data, anything that cannot be undone, and what a new screen should look like are always asked. You can start an interview yourself with `/vibe grill me on ...`.
+- **The planner brings the ideas, you choose.** It thinks about the person who will use what is built and offers what would help them: what they will want next, what would make it easier or safer. Nothing it offers is built unless you pick it.
+- **It builds what you asked for and picked, and no more.** About as many files, lines and tests as a good teammate would write by hand. The skills say how to build it, never what to add. Anything an agent thinks is missing, such as a setting, a check or paging, is listed under Left out on the version's page instead of being built, and the planner offers it again as an idea next time.
+- **Every agent starts fresh.** Each job is a new agent in its own context: the planner that understands, the planner that plans, each engineer, each reviewer and the planner that closes. Only your words, the files, the commits and the command output pass between them, never one agent's reasoning.
 - **Name a skill and it is used inside the work.** `/vibe build the landing page, use skill <name>` hands that skill to the planner and the engineers. It does not replace the steps.
 - **The first time in a project that already has code**, it maps the project once before doing anything else.
 - **It works on its own branch**, `vibe/v<N>`, one commit per task, and fast-forwards the branch you started from when everything passes. It never pushes.
@@ -155,9 +174,9 @@ Three agents, each pinned to its own model and its own level of thinking, whatev
 
 | Agent | Model | Thinking | Job |
 |---|---|---|---|
-| `tiger-planner` | Sonnet | xhigh | reads the project, draws the decision tree, finds the questions, writes the spec, the tasks and the docs |
+| `tiger-planner` | Opus, and Sonnet to write the plan and close | xhigh | reads the project, draws the decision tree, finds the questions, offers the ideas, writes the spec, the tasks and the docs |
 | `tiger-engineer` | Haiku | xhigh | writes the code, one task at a time, with the building skills loaded |
-| `tiger-reviewer` | Opus | xhigh | checks finished work it did not write, in a fresh context, and proves every finding |
+| `tiger-reviewer` | Sonnet | xhigh | checks finished work it did not write, in a fresh context, and proves every finding |
 
 To change one, edit two lines at the top of its file in `agents/`:
 
@@ -166,7 +185,7 @@ model: sonnet     # haiku, sonnet or opus
 effort: high      # low, medium, high, xhigh or max
 ```
 
-A bigger model and more thinking find more and take longer. The reviewer is where they pay most, and the engineer where they pay least, because it builds from a spec that already fixes the types and the signatures.
+A bigger model and more thinking find more and take longer. The planner gets the most where it thinks, because that is where the ideas come from: what to build, what to ask, what to offer, and how big it should be. A mistake there runs through every task. Writing the spec and closing the version only write down what was decided, so `/vibe` runs those two jobs on Sonnet, at about a third of the price. The reviewer proves its findings with commands, and in our runs Sonnet caught the same planted bug and extras as Opus at a third of the cost. The engineer needs the least, because it builds from a spec that already fixes the types and the signatures.
 
 Tasks that share no file are built at the same time, each engineer in its own git worktree.
 
@@ -175,9 +194,11 @@ The skills are how a principal engineer works, in any language:
 | Skill | What it decides |
 |---|---|
 | `vibe` | the entry point: classifies the request and conducts the agents in a fixed order |
+| `manual` | the other entry point: the same skills and order as `vibe`, with you at the center. Every stage is explained and waits for your say, the code is written one small step at a time, and each step teaches the idea behind it
 | `tiger-planning` | the plan: reading the project, the spec, the tasks, and docs that stay true |
 | `tiger-decision-tree` | finding every case before anything is built, and drawing it as a tree you can inspect. An open leaf is a question to you. |
-| `tiger-grill` | asking you until the request is exact, one question at a time |
+| `tiger-grill` | asking you until the request is exact, one question at a time. A playbook of rounds for building anything: why and for whom, what the first version does, rules and cases, data, the outside world, qualities and limits, running it, done, and what else to ask for each kind of system. `/vibe grill me on ...` starts it |
+| `tiger-system-design` | designing a system: the real goal and the quality that wins, a sketch, at least two options with doing nothing among them, and a recorded decision with its trigger. It starts from one deployable in modules, one Postgres, plain calls, containers and one region, and moves off them only on a measured trigger |
 | `tiger-code-quality` | how the lines read: think first, reuse, plain steps, small functions, named types, plain names, no comments, nothing left behind |
 | `tiger-design-principles` | the shape of the code: one reason to change, one home for every rule, low coupling, small interfaces, no surprises |
 | `tiger-refactoring` | changing existing code safely: one named move per smell, tests green throughout |

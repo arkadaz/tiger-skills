@@ -73,7 +73,7 @@ One rule gets one test, with its edges as rows of that test. Rows are not separa
 
 Plain create, read, update, delete needs about a dozen tests, not thousands: one per rule of ours (what is required, what must be unique, who is allowed), one adapter test per query we wrote by hand that no API test already runs against the real database, and one journey that creates, reads, changes and deletes a record. The framework already proves that saving and loading work.
 
-Test code several times longer than the code it tests means too many tests. Stop and cut: keep the one test per rule.
+Test code more than about twice as long as the code it tests means too many tests, or rows written too long. Stop and cut: keep the one test per rule, and make each row short.
 
 A test, fixture, helper or journey for behavior that was removed or replaced is deleted with it, in the same task.
 
@@ -86,7 +86,8 @@ Test code follows every rule in `tiger-code-quality`. On top of that:
 - The name states the rule it proves, in the form the test framework expects: `a_position_below_one_is_refused`.
 - Three parts in this order: set up, do the one thing, check the result.
 - The expected value is written out. A test never works out its expected answer with the logic it is testing, and it has no `if`.
-- A table row with more than three values names them, so nobody has to count positions to read it.
+- A table with more than three values per row names them, so nobody has to count positions. Name them once where the language allows: in pytest, in `parametrize`'s list of names, with each row a plain tuple. Where it does not, as in Rust or Go, one small struct for the whole table, each row on one line where it fits.
+- A row is as short as it can be and still read well: the smallest input that proves its leaf, and the expected value in its plainest form, such as `[WordCount("the", 2), WordCount("cat", 1)]` on one line, or the exact text printed. One line where it fits. A row the formatter spreads over ten lines has an input bigger than its rule needs.
 - Set up only what this test needs. Shared test data has a name that says what it is.
 - A port is replaced by one small in-memory version of it. Our own functions are never mocked.
 

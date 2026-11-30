@@ -18,7 +18,9 @@
 
 Data first, then functions. Engineers build exactly these.
 
+- optimizing for: {{the one or two qualities that win}}; not optimizing for: {{what is given up on purpose, and what it costs}}
 - size: {{how many items, how often it runs, how fast it must answer}}
+- sketch: {{for a new system or a change to how the parts fit: the boxes and arrows from tiger-system-design, in a code block}}
 - settings: {{each new setting and what it is for, or "none"}}
 - type `{{Product}}`: `{{name: str}}`
 - `{{search_page(products: list[Product], word: str, page_number: int, page_size: int) -> ProductPage}}` in `{{catalog/search.py}}`
@@ -44,7 +46,7 @@ The decision tree, drawn. Every leaf is a case, and a row of the tests.
 
 ## Out of scope
 
-- {{what this version does not do}}
+- {{what this version does not do, with the Left out line of the understand reply}}
 
 ## Decisions
 

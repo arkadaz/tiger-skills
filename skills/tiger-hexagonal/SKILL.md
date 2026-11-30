@@ -25,6 +25,7 @@ src/
 - A part of a bigger project has the same folders inside it: `crates/backend/src/adapters/inbound/notes.rs`.
 - A whole crate or package can be one layer when its folder is named for the layer: `crates/domain/`.
 - Outside the layer folders sit only the wiring and the tests. The wiring is `main`, the settings it reads, and the files that only declare modules, such as `lib.rs`, `mod.rs` and `__init__.py`.
+- A program of one source file is the one exception: a pure function for the rule and a thin `main` for input and output, in that one file, which the check names. It gets the folders when it gets a second source file.
 
 **Rule two: imports point inward.** `adapters → application → domain`. Adapters never import each other.
 
@@ -46,7 +47,7 @@ An inbound adapter does three things: read the input, call one use case, format 
 
 ## Keep it small
 
-- A port exists only where the code touches the outside world. A pure function needs no interface.
+- A port exists only where the code touches the outside world. A pure function needs no interface. One port per outside system, with only the calls the use cases make, and no factory to pick its adapter: `main` builds it.
 - A use case is one function or one small class. No base classes, no generic "service".
 - Domain data has a named type with its fields: an order is an `Order`, never a bare dict. The types are plain data and functions. ORM models stay in the adapter; convert at the edge.
 - Let the database do database work inside the outbound adapter: constraints, transactions, one query instead of a loop.

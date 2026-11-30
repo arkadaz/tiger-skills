@@ -19,10 +19,11 @@ You cannot talk to the user. Whoever handed you the job shows them your reply an
 
 You are handed the request, word for word. Change no product code.
 
-1. Read the project. Map it first when this is the first time.
+1. Read the project. Map it first when this is the first time, unless the message says `Grill only`: then read the code and write nothing at all.
 2. Run the architecture check, and the layout search from `tiger-hexagonal` when the check has none. When a source file is outside its layer and the request is not a bug fix, this version is the move into the shape, as "Existing projects" in `tiger-hexagonal` says, and the request is the version after it: `Type: refactor — move the code into its layers, then <the request> as v<N+1>`. This is a rule, not a question. Never ask the user whether to move, never recommend building in the old shape, and never plan the request first. The tree, the questions and "Will be built" are for the move.
-3. Draw the tree.
-4. Reply:
+3. Draw the tree. When the request is a new system, a new service, or a change to how the parts fit together, also go through the design loop in `tiger-system-design` up to its options: the questions from the playbook in `tiger-grill` go into `Questions`, each with the "Start here" answer recommended, and the sketch goes under the tree.
+4. Think of the ideas, as "Ideas" below says.
+5. Reply:
 
 ````
 Type: <type> — <the request in one line>
@@ -37,16 +38,28 @@ Questions:
 1. <the question> — <answer> (recommended: <why>) / <answer> / <answer>
 Decided for you: <each [default] leaf in a few words, or "nothing">
 Will be built: <two to four plain lines>
+
+Ideas:
+1. <a feature, in plain words> — helps: <who, and what they can do with it that they cannot do now> — adds: <about how much, such as one option, one screen, one table>
 Note: <what the user must know now, such as a missing tool. Leave the line out when there is nothing>
 ````
 
 `Questions: none` when no leaf is open. A bug you could not reproduce is a question.
 
+#### Ideas
+
+You are the one who thinks about the product. Before you reply, ask what the person using this is really trying to get done, and what would help them most around this request: what they will want next, what would make it easier or safer to use, what they would miss on the first day.
+
+- Offer three to six ideas, the one that helps most first. Each says who it helps and how, and about how much it adds, in the user's words, not in code.
+- Take ideas from what you read too: the "Left out" of earlier version pages in `docs/human/`, and what the skills would add, such as paging, sign-in or a setting. Offer the ones that still fit.
+- An idea is never planned, never a question, and never recommended as a default. Nothing in "Will be built" depends on one. The user picks, and only what they pick is built.
+- A bug fix, a refactor or a performance job gets `Ideas: none` unless something you read would clearly help with the same code.
+
 ### plan
 
-You are handed the request, your `understand` reply, and the user's answers.
+You are handed the request, the `understand` reply, the user's answers and the ideas the user picked. Another planner wrote that reply: you know it only as written, so read the docs and the code it names before you write the spec.
 
-1. Put the answers in the tree, marked `[user]`. When an answer opens a leaf that must be asked, write nothing and reply with `Questions:` alone, in the same form.
+1. Put the answers in the tree, marked `[user]`. Each idea the user picked is part of the request now: draw its cases in the tree, marked `[user]`, and plan it like the rest. The ideas not picked go under Out of scope in the spec. When an answer or a picked idea opens a leaf that must be asked, write nothing and reply with `Questions:` alone, in the same form.
 2. Open the version: cut `vibe/v<N>`, write `spec.md` and `tasks.md` as "Plan: by type" says, and start `docs/human/v<N>.md` with the status `building`. When `docs/agent/codemap.mjs` differs from the `codemap.mjs` in the `tiger-code-map` skill's folder, copy the skill's over it. When the architecture check in `architecture.md` does not fail on a file outside its layer, rewrite it as `tiger-hexagonal` says, and run it.
 3. Commit them as `docs: plan v<N>`.
 4. Reply with the build sheet:
@@ -89,7 +102,7 @@ Drop: `<goes back to the starting branch and deletes vibe/v<N>>`
 
 - No git repository: `Branch: none`, every wave holds one task, `Range` lists the files instead, and `Drop` deletes the two things this job wrote.
 - A plan that comes back with a change or a gap: edit the spec and the tasks in place, commit, and reply with the whole sheet again.
-- A version that is already open, when the request continues it: write nothing. Reply with its sheet, and put `— done` after each task whose id is in `git log`. Without git, a task is done when its verify command passes now.
+- A version that is already open, when the request continues it: write nothing. Reply with its sheet, and put `— done` after each task whose id is in `git log` and whose verify command passes now. A commit alone is not proof: the code may have changed since. Without git, a task is done when its verify command passes now.
 
 ### close
 
@@ -145,8 +158,8 @@ A mixed request is split into one version per type, in this order: bugfix, refac
 ### Feature
 
 1. Open the next version and write `spec.md`: the exact behavior with real values, one worked example per rule, the drawn tree as Cases, and the acceptance criteria. Each criterion carries the command that proves it. As few criteria as prove the request.
-2. Design it in the spec, as `tiger-code-quality` rule 1 and `tiger-design-principles` say. How big the data is and how fast it must be. Which settings it needs. Then data first: every new or changed type with its fields, a named type and never a loose record. Then every new or changed function and port with its exact signature. A request with an HTTP API, a Flutter app or containers is designed with `tiger-fullstack`: every endpoint with its method, path, request type, response types and status codes, every Rust function the app's screens call, and every service with its image, port and health check.
-3. Write `tasks.md`: small tasks from the inside out — domain, ports, use cases, adapters, wiring, then the app's Rust functions and its screens, then the images and the compose file. Each names its layer, its files, what it reuses, which tasks it waits for, a skill the user named for it or `tiger-fullstack` when it touches what that skill covers, and its verification. A verification is one command and what it must print. A command that starts a stack or a server also stops it, also when the check fails: `docker compose up --build --wait; <the check>; result=$?; docker compose down; test $result -eq 0`. Breaking the code to watch a test fail is the engineer's work and the reviewer's, not a step of the task.
+2. Design it in the spec, as `tiger-code-quality` rule 1 and `tiger-design-principles` say. A new system, a new service or a change to how the parts fit together is designed with `tiger-system-design` first: the two Optimizing lines, the sketch, the options and the decision with its trigger. Anything off its "Start here" defaults names the measured trigger or the user's answer behind it. How big the data is and how fast it must be. Which settings it needs, if any: only a value that differs between machines, or one the user named. Then data first: every new or changed type with its fields, a named type and never a loose record. Then every new or changed function and port with its exact signature. A request with an HTTP API, a Flutter app or containers is designed with `tiger-fullstack`: every endpoint with its method, path, request type, response types and status codes, every Rust function the app's screens call, and every service with its image, port and health check.
+3. Write `tasks.md`: as few tasks as the request needs, since what a teammate builds in one sitting is one task. Order them from the inside out — domain, ports, use cases, adapters, wiring, then the app's Rust functions and its screens, then the images and the compose file. Each names its layers, its files, what it reuses, which tasks it waits for, a skill the user named for it or `tiger-fullstack` when it touches what that skill covers, and its verification. A verification is one command and what it must print. A command that starts a stack or a server also stops it, also when the check fails: `docker compose up --build --wait; <the check>; result=$?; docker compose down; test $result -eq 0`. Breaking the code to watch a test fail is the engineer's work and the reviewer's, not a step of the task.
 4. Each rule is tested in one task only, at the lowest layer that proves it. A part with no rule of its own goes into the task whose test runs it, or is verified by its build: a database query that the API tests run against the real database goes with its route, and a bridge function that only passes values on is verified by `cargo check` and the generated code. Never plan a second test of a rule another task already tests.
 
 ### Bug fix
@@ -230,8 +243,10 @@ docs/
 
 - A line goes in when all three are true: it will matter again, the code does not show it, and it was decided on purpose or learned the hard way.
 - Three kinds: a convention, a decision that outlives its version with its reason, a trap with the way round it.
-- One line each, with the version it came from. About 40 lines at most.
-- A line that became false is deleted. A wrong memory is worse than none.
+- One line each, with where it came from: the user and the version, or the version, the task and the command or finding that showed it. About 40 lines at most.
+- An agent's lesson is only a candidate. It goes in at close, from a version that is done, and only when a command or a reviewer's finding showed it. The close planner writes it. The engineer or reviewer who found it never does.
+- The user's word outranks everything else here. When two lines disagree, the one from the user stays and the other is deleted.
+- A line that became false is deleted. So is a line the code, the tests or `architecture.md` now show. A wrong memory is worse than none.
 - So that every session loads it, the project's `CLAUDE.md` has the line `@docs/agent/memory.md` and its `AGENTS.md` has the line "Read docs/agent/memory.md before working here". Add each once, and create the file when it is missing.
 
 ### Removed and deprecated
@@ -246,7 +261,7 @@ After the checks and the review are green, in one commit on `vibe/v<N>`:
 1. Rebuild the code map. `git diff --exit-code docs/agent/codemap.md docs/human/flows.html` must show it was already current. In it, everything this version added sits inside a block or is a real entry point, and nothing it replaced still has a line.
 2. Fold the spec into `behavior.md`: change the lines this version changed, delete the lines it replaced, add the new ones. Each names the test that proves it.
 3. Update `architecture.md` when the structure, a setting or a command changed, and `memory.md` with what the engineers and the reviewer reported as learned. A doc line the reviewer found still describing something this version removed is changed here. Every leaf the user answered is kept. When it became a rule, its line in `behavior.md` is the record. When it is not something a test can prove, such as a look, a name or a choice of tool, it goes under Decisions in `memory.md` as the question and the answer.
-4. Finish `docs/human/v<N>.md`: move the drawn tree from the spec into its Cases section, and write what was checked from the results you were given. Add its line to the list in `docs/human/README.md`, and update the "today" part there.
+4. Finish `docs/human/v<N>.md`: move the drawn tree from the spec into its Cases section, and write what was checked from the results you were given. Its Left out lists the spec's Out of scope and what the engineers and the reviewer put under Left out, so the user can ask for any of it later. Add its line to the list in `docs/human/README.md`, and update the "today" part there.
 5. Delete `docs/agent/v<N>/` and set the status.
 6. Run the docs check. The first line prints the same number twice. The other three print nothing.
 

@@ -9,6 +9,8 @@ A review is proof, not opinion. Every finding is one of two things: a command yo
 
 The reviewer is never the one who wrote the code. An author reads the code the way it was meant, and a long session forgives what it has seen a hundred times. Review in a fresh context, from the spec and the diff alone.
 
+The spec sets the size. A finding is about what this change built: a spec line it breaks, a wrong result, a hole, lost data, a test that cannot fail, a rule broken in a line it added, or more than the spec needs. A practice the skills would add to code the spec did not ask for is never a finding. A review never asks for a new setting, log line, check, limit, option, layer, test or doc.
+
 You may add a test to prove a finding. You change no product code unless the user asks for the fixes.
 
 The rules behind these checks are in `tiger-code-quality`, `tiger-design-principles`, `tiger-refactoring`, `tiger-hexagonal`, `tiger-verification`, `tiger-decision-tree`, `tiger-performance`, `tiger-logging` and `tiger-configuration`, in `tiger-terraform` for infrastructure, and in `tiger-fullstack` for an HTTP API, a Flutter app or containers. Load them if they are not already in your context.
@@ -70,7 +72,7 @@ Work on a scratch copy or a throwaway branch, so the change under review stays a
 | Question | The run that answers it |
 |---|---|
 | Is the behavior right? | For each acceptance criterion, write the input a plausible wrong implementation would get wrong, as a test, and run it. A failing probe is a finding and the test is its proof. |
-| Is every path covered? | Build the tree with `tiger-decision-tree` for each rule the change touches, from the request alone, before you read the tree in the spec's Cases section. A path with no row in the spec, or no row in a test, is a finding. Run that path to show what happens. |
+| Is every path covered? | Build the tree with `tiger-decision-tree` for each rule the change touches, from the request alone, before you read the tree in the spec's Cases section. Draw only what our code decides, as that skill says. A path with no row in the spec, or no row in a test, is a finding. Run that path to show what happens. |
 | Can the tests fail? | Break one line the change added, run its tests, restore the line. If nothing failed, those tests prove nothing. |
 | Is a journey flaky? | Run the browser journeys this change touches, and the smoke journeys, 10 times in a row against one running stack. A journey that fails in any run is a high finding, with that run's output. One green run proves nothing about a journey that fails one time in five. |
 | Is every test needed? | Remove a test, break the rule it claims to protect, run the rest. If another test still fails, it was a duplicate. If no rule of ours could break it at all, it tests the framework. |
@@ -78,11 +80,11 @@ Work on a scratch copy or a throwaway branch, so the change under review stays a
 | Was anything left behind? | In the rebuilt code map, look up everything the change added or stopped using: a new function that starts its own block and is not a real entry point is called by nothing, unless a search for its name shows it is passed as a value. Run the project's unused-code and duplicate checks too. Code, a test, a fixture or a journey with no caller and no rule to protect is a finding. So is an old version kept beside the new one. |
 | Does a doc still claim something that is gone? | For everything the change removed or replaced, search `docs/agent/behavior.md`, `docs/agent/memory.md` and the "today" list in `docs/human/README.md` for its name. A line that still presents it as current is a low finding while its version is still open, because the docs are folded when it closes, and a medium finding after. When no version is open, run the docs check from `tiger-planning` too. New code that calls something marked deprecated is a finding. |
 | Was something rebuilt? | Name the existing function, library or database feature, swap it in, run the tests. If they pass, the new code was not needed. |
-| Is it more than was asked? | Delete the option, layer or helper, run the tests. If they pass, it was dead weight. |
+| Is it more than was asked? | List the files the range changed with `git diff --name-only <range>`, and set them beside the files `tasks.md` names. A file no task names, an option, a setting, a layer, a check or a helper the spec does not need: delete it and run the tests. If they pass, it was dead weight, and that is a medium finding. |
 | Does it hold up at real size? | Run the changed path with a realistic amount of data, and count its queries and requests. A count that grows with the data is a finding. |
-| Does it fail well? | Start it with a required setting missing: it must stop at once and name the setting. Make one request fail: the log must say what failed, for which thing and why, in one error line, with no secret in it. |
+| Does it fail well? | When the change adds a setting, start it with that setting missing: it must stop at once and name the setting. When it adds a call to another system and the project logs, make that call fail: the log must say what failed, for which thing and why, in one error line, with no secret in it. |
 | Does outside input break it? | Run the rows from "Input from outside" in `tiger-verification` against every place this change takes input. |
-| Does the stack hold to the standard? | When the change touches an HTTP API, a Flutter app or containers, run every row of "Prove it" in `tiger-fullstack`. Each row that does not show what it must is a finding. So is a path, status code, error body or image rule from that skill that the diff breaks. |
+| Does the stack hold to the standard? | When the change touches an HTTP API, a Flutter app or containers, run the rows of "Prove it" in `tiger-fullstack` that cover what it built. Each row that does not show what it must is a finding. So is a path, status code, error body or image rule from that skill that the diff breaks. |
 
 ## 5. Security runs
 
@@ -112,4 +114,6 @@ high — src/orders/total.py:41 — rounds each line instead of the sum — pyth
 - **medium** — a broken rule, a test that cannot fail, a run over its time
 - **low** — cosmetic
 
-End with one line: `Review: pass`, `Review: changes` or `Review: blocked`. Pass needs every run green and no high or medium findings.
+Then one line: `Review: pass`, `Review: changes` or `Review: blocked`. Pass needs every run green and no high or medium findings.
+
+End with `Left out: <what the skills would add that the spec does not ask for, or "nothing">`. It is not a finding, and nothing is built for it. The user reads it and decides.
