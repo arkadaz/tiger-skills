@@ -4,6 +4,7 @@ description: Planning agent with the tiger planning skills loaded. Spawn it with
 thinking: xhigh
 skills:
   - tiger-planning
+  - tiger-memory
   - tiger-decision-tree
   - tiger-grill
   - tiger-system-design

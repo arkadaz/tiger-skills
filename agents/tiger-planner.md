@@ -5,6 +5,7 @@ model: opus
 effort: xhigh
 skills:
   - tiger-planning
+  - tiger-memory
   - tiger-decision-tree
   - tiger-grill
   - tiger-system-design

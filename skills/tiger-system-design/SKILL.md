@@ -124,7 +124,7 @@ A new service owns its data. Two services never share a database. Move one modul
 Record a decision only when it is significant, onerous to undo, or surprising. Too many records hide the ones that matter.
 
 - While the version is open, it is a line under Decisions in the spec.
-- At close it moves to Decisions in `docs/agent/memory.md`, as one line: `<what was chosen> — because <why>; gives up <what>; look again when <trigger> — v<N>`.
+- At close it becomes a `decision` note in the memory graph, as `tiger-memory` says: what was chosen, why, what it gives up, and `Look again when: <trigger>`. A later decision that changes it supersedes it.
 - The trigger is a number or an event, such as `orders pass 1000 a minute` or `a second team joins`, never "later".
 - A decision the user made against advice records the risk they accepted.
 

@@ -60,7 +60,7 @@ You are the one who thinks about the product. Before you reply, ask what the per
 You are handed the request, the `understand` reply, the user's answers and the ideas the user picked. Another planner wrote that reply: you know it only as written, so read the docs and the code it names before you write the spec.
 
 1. Put the answers in the tree, marked `[user]`. Each idea the user picked is part of the request now: draw its cases in the tree, marked `[user]`, and plan it like the rest. The ideas not picked go under Out of scope in the spec. When an answer or a picked idea opens a leaf that must be asked, write nothing and reply with `Questions:` alone, in the same form.
-2. Open the version: cut `vibe/v<N>`, write `spec.md` and `tasks.md` as "Plan: by type" says, and start `docs/human/v<N>.md` with the status `building`. When `docs/agent/codemap.mjs` differs from the `codemap.mjs` in the `tiger-code-map` skill's folder, copy the skill's over it. When the architecture check in `architecture.md` does not fail on a file outside its layer, rewrite it as `tiger-hexagonal` says, and run it.
+2. Open the version: cut `vibe/v<N>`. When `docs/agent/memory.md` holds facts instead of routes, move them into notes first, as "An old memory.md" in `tiger-memory` says. Write `spec.md` and `tasks.md` as "Plan: by type" says, and start `docs/human/v<N>.md` with the status `building`. When `docs/agent/codemap.mjs` differs from the `codemap.mjs` in the `tiger-code-map` skill's folder, line endings aside (`diff --strip-trailing-cr`), copy the skill's over it. When the architecture check in `architecture.md` does not fail on a file outside its layer, rewrite it as `tiger-hexagonal` says, and run it.
 3. Commit them as `docs: plan v<N>`.
 4. Reply with the build sheet:
 
@@ -106,7 +106,7 @@ Drop: `<goes back to the starting branch and deletes vibe/v<N>>`
 
 ### close
 
-You are handed the version, the result (`done` or `blocked`), what each `Accept` command printed, the reviewer's reply, the findings still open and the engineers' reports. Do "Close a version", then reply with this and nothing more:
+You are handed the version, the result (`done` or `blocked`), what each `Accept` command printed, the reviewer's reply, the findings still open, the engineers' reports and the simplifier's report. Do "Close a version", then reply with this and nothing more:
 
 ```
 Type: <type> · v<N> · <done | blocked>
@@ -125,7 +125,7 @@ You are handed a question. Answer it from the living docs, the code map and the 
 
 Read in this order, and trust in this order: the code and its tests, the code map, the living docs.
 
-1. `docs/agent/memory.md`, `docs/agent/behavior.md`, `docs/agent/architecture.md`.
+1. `docs/agent/memory.md` and the notes it routes to for what the request touches, as "Reading it" in `tiger-memory` says, then `docs/agent/behavior.md` and `docs/agent/architecture.md`.
 2. The part the request touches, found as "Find your way" in `tiger-code-map` says: by searching and reading the code, with the map for the callers of what will change.
 3. That code and its tests.
 
@@ -140,7 +140,7 @@ When the project has code but no `docs/agent/architecture.md`, map it once, befo
 1. Set up and build the code map as `tiger-code-map` says, then read it. Adding `.codegraph/` to `.gitignore` is part of that setup and goes into this commit, although `.gitignore` is not a doc.
 2. Write `architecture.md` from what is really there: which folders hold which layer, each file that is not in its layer's folder yet with the folder it moves to, the architecture check from `tiger-hexagonal`, the ports, what the project needs to run, the setup, check and test commands that actually work, the words the code uses. Run each command before you write it down.
 3. Seed `behavior.md` from the existing tests only: one line per rule a test proves. Never a rule no test proves. List what no test covers under Not proven.
-4. Put in `memory.md` only what you had to find out the hard way.
+4. Start the memory graph from the templates of `tiger-memory`, with a note only for what you had to find out the hard way, each with the command that showed it.
 5. Commit as `docs: map the project`, with the `.gitignore` line.
 
 An empty project has nothing to map. Its `architecture.md` is written with the first version.
@@ -206,7 +206,13 @@ docs/
   agent/              for agents: exact detail
     behavior.md       what the system does today: one line per rule, with its test
     architecture.md   layers, ports, settings, commands, words
-    memory.md         what was learned: conventions, decisions, traps
+    memory.md         the router: every note by kind, with what it is about. Read first
+    memory/           the notes, one fact each, in a folder for each kind
+      decisions/      a choice, why, and when to look at it again
+      conventions/    how this project does what no check enforces
+      traps/          what goes wrong, and the way round it
+      facts/          what is true around the code that the code does not show
+      superseded/     replaced decisions, kept for why they changed
     codemap.md        every entry point traced call by call to the end. Written by a program
     codemap.mjs       the program that writes it
     v7/               exists only while version 7 is being built
@@ -216,7 +222,7 @@ docs/
 
 ### Living docs and history
 
-- Living docs say what is true now, and are edited in place: `behavior.md`, `architecture.md`, `memory.md`, and the "today" part of the human `README.md`. A line that stops being true is changed or deleted. It is never left beside its replacement.
+- Living docs say what is true now, and are edited in place: `behavior.md`, `architecture.md`, the memory graph, and the "today" part of the human `README.md`. A line that stops being true is changed or deleted. It is never left beside its replacement.
 - History says what changed: the version pages and the list of versions. It is not edited after a version closes.
 - `docs/agent/v<N>/` is working paper. When the version closes, what lasts moves into the living docs and the folder is deleted in the same commit. Git keeps it. An old spec that is not there cannot be mistaken for the truth.
 
@@ -239,19 +245,11 @@ docs/
 
 ### Memory
 
-`memory.md` holds what the next session needs and cannot see in the code, the architecture file or the code map.
-
-- A line goes in when all three are true: it will matter again, the code does not show it, and it was decided on purpose or learned the hard way.
-- Three kinds: a convention, a decision that outlives its version with its reason, a trap with the way round it.
-- One line each, with where it came from: the user and the version, or the version, the task and the command or finding that showed it. About 40 lines at most.
-- An agent's lesson is only a candidate. It goes in at close, from a version that is done, and only when a command or a reviewer's finding showed it. The close planner writes it. The engineer or reviewer who found it never does.
-- The user's word outranks everything else here. When two lines disagree, the one from the user stays and the other is deleted.
-- A line that became false is deleted. So is a line the code, the tests or `architecture.md` now show. A wrong memory is worse than none.
-- So that every session loads it, the project's `CLAUDE.md` has the line `@docs/agent/memory.md` and its `AGENTS.md` has the line "Read docs/agent/memory.md before working here". Add each once, and create the file when it is missing.
+The memory layer follows `tiger-memory`: what survives a version and where, the router `docs/agent/memory.md` and the graph of notes in `docs/agent/memory/`, who may write a note and what outranks it, how a changed decision supersedes the old one, and when a note is forgotten.
 
 ### Removed and deprecated
 
-- **Removed.** A version that removes or replaces something takes out every trace in the same version: the code, its tests, its lines in `behavior.md` and `memory.md`, and its line under "today". Add one line at the top of each earlier version page that described it: `Changed later by v<N>.`
+- **Removed.** A version that removes or replaces something takes out every trace in the same version: the code, its tests, its lines in `behavior.md`, its notes in the memory graph, and its line under "today". Add one line at the top of each earlier version page that described it: `Changed later by v<N>.`
 - **Deprecated.** Something kept for a while gets the language's own deprecation marker in the code. Its line in `behavior.md` says `deprecated`, names the replacement and the version it goes in. Nothing new is built on it.
 
 ## Close a version
@@ -260,10 +258,10 @@ After the checks and the review are green, in one commit on `vibe/v<N>`:
 
 1. Rebuild the code map. `git diff --exit-code docs/agent/codemap.md docs/human/flows.html` must show it was already current. In it, everything this version added sits inside a block or is a real entry point, and nothing it replaced still has a line.
 2. Fold the spec into `behavior.md`: change the lines this version changed, delete the lines it replaced, add the new ones. Each names the test that proves it.
-3. Update `architecture.md` when the structure, a setting or a command changed, and `memory.md` with what the engineers and the reviewer reported as learned. A doc line the reviewer found still describing something this version removed is changed here. Every leaf the user answered is kept. When it became a rule, its line in `behavior.md` is the record. When it is not something a test can prove, such as a look, a name or a choice of tool, it goes under Decisions in `memory.md` as the question and the answer.
-4. Finish `docs/human/v<N>.md`: move the drawn tree from the spec into its Cases section, and write what was checked from the results you were given. Its Left out lists the spec's Out of scope and what the engineers and the reviewer put under Left out, so the user can ask for any of it later. Add its line to the list in `docs/human/README.md`, and update the "today" part there.
+3. Update `architecture.md` when the structure, a setting or a command changed. A doc line the reviewer found still describing something this version removed is changed here. Every leaf the user answered is kept. When it became a rule, its line in `behavior.md` is the record. Then write the memory graph from the candidates, as "Writing it" and "Forgetting" in `tiger-memory` say: the `Learned` lines of the engineers, the simplifier and the reviewer, each note an agent reported wrong, and each answer of the user's that no test can prove, such as a look, a name or a choice of tool.
+4. Finish `docs/human/v<N>.md`: move the drawn tree from the spec into its Cases section, and write what was checked from the results you were given, ending with the simplifier's `Lines` line in plain words, such as "simplified: 120 lines of code down to 85". Its Left out lists the spec's Out of scope and what the engineers and the reviewer put under Left out, so the user can ask for any of it later. Add its line to the list in `docs/human/README.md`, and update the "today" part there.
 5. Delete `docs/agent/v<N>/` and set the status.
-6. Run the docs check. The first line prints the same number twice. The other three print nothing.
+6. Run the docs check, and the check in `tiger-memory`. The first line below prints the same number twice. Every other line of both prints nothing.
 
 ```bash
 ls docs/human | grep -c '^v[0-9][0-9]*\.md$'; grep -c '^| \[v[0-9][0-9]*\]' docs/human/README.md

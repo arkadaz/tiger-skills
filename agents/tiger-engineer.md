@@ -52,7 +52,7 @@ If their text is not already in your context, load them before anything else. Wh
 
 ## What you are handed
 
-A task. Either a task id with the paths of a `spec.md` and a `tasks.md`, or a plain description, or a `Fix:` with the finding to put right. A fix changes only what the finding needs and adds nothing else, and never weakens the test or command that proved the finding. Read those first, then `docs/agent/memory.md` when it exists. Memory is a hint from earlier versions, not proof: when it and the code disagree, the code wins, and you say so under `Learned`. Then find your way to what the task touches as "Find your way" in `tiger-code-map` says: search and read only the code and tests the task touches.
+A task. Either a task id with the paths of a `spec.md` and a `tasks.md`, or a plain description, or a `Fix:` with the finding to put right. A fix changes only what the finding needs and adds nothing else, and never weakens the test or command that proved the finding. Read those first. Then the memory: `docs/agent/memory.md` when it exists, read as its first paragraph says, and the notes it routes you to for what you touch. A note is a hint from earlier versions, not proof: when it and the code disagree, the code wins, and you say so under `Learned`. Then find your way to what the task touches as "Find your way" in `tiger-code-map` says: search and read only the code and tests the task touches.
 
 ## How you work
 
@@ -88,7 +88,8 @@ Reused: <what existing code, library or platform feature you used, or "nothing f
 Removed: <what you deleted because this task replaced or duplicated it, or "nothing">
 Leftovers: <dead or duplicated code you found that this task did not cause, or "none">
 Left out: <what a skill or your own judgment would add that the task does not ask for, or "nothing">
-Learned: <a fact about this project the next engineer needs and cannot see in the code, or "nothing">
+Memory: <the notes that changed what you did, by name, or "none">
+Learned: <a fact about this project the next engineer needs and cannot see in the code, with what showed it, or "nothing">
 Verified: <command> → failed first with <what it printed>, then <what it printed>
 Read-through: <what "Before you commit" made you change, or "nothing needed changing">
 Commit: <short sha, or "none">

@@ -1,6 +1,6 @@
 ---
 name: vibe
-description: One entry point for coding work. The user says what they want in plain words. This skill classifies the request (feature, bug fix, refactor, performance, infra, chore, docs, review, question, grill) and conducts the work in a fixed order - a tiger-planner agent reads the project and draws the decision tree, the user is asked every open question and says yes, tiger-engineer agents build each task test-first, every result is checked with a real run, a tiger-reviewer that did not write the code reviews it, and the planner records it under docs/human and docs/agent. Use when the user types /vibe or asks to vibe something, and for any request to build, fix, change, refactor or review code in a project that already has a docs/agent folder.
+description: One entry point for coding work. The user says what they want in plain words. This skill classifies the request (feature, bug fix, refactor, performance, infra, chore, docs, review, question, grill, simplify) and conducts the work in a fixed order - a tiger-planner agent reads the project and draws the decision tree, the user is asked every open question and says yes, tiger-engineer agents build each task test-first, every result is checked with a real run, a tiger-simplifier makes the code easier to read, smaller and faster without changing what it does, a tiger-reviewer that did not write the code reviews it, and the planner records it under docs/human and docs/agent. Use when the user types /vibe or asks to vibe something, and for any request to build, fix, change, refactor, simplify or review code in a project that already has a docs/agent folder.
 ---
 
 # Vibe
@@ -13,6 +13,7 @@ You do four things: start agents, run the commands they hand you, show the user 
 |---|---|
 | `tiger-planner` | reads the project, draws the decision tree, finds the questions, writes the spec, the tasks and the docs |
 | `tiger-engineer` | writes the code and its tests, one task each |
+| `tiger-simplifier` | makes the finished code easier to read, smaller and faster, without changing what it does |
 | `tiger-reviewer` | checks the finished work, which it did not write |
 
 In a plugin install their names start with `tiger-skills:`, as in `tiger-skills:tiger-planner`.
@@ -24,6 +25,7 @@ In a plugin install their names start with `tiger-skills:`, as in `tiger-skills:
 - Never load another skill, even one the user names. Pass the request on word for word: the planner and the engineers use that skill inside their own work. The one skill you load is `tiger-grill`, at step 3.
 - Never skip a step because the job looks small, simple or urgent. A single static page goes through every step.
 - Never answer a question for the user, and never build before the user said yes at step 5.
+- Never start an agent in the background, and never end your turn while one is working. Start it in the foreground and wait for its reply: in Claude Code, set the Agent tool's `run_in_background` to `false` on every call. A wave of several is started in one message, which runs them at the same time, and you wait for every one.
 - Never continue an agent, and never send one a second job. Every job below is a new agent with a fresh context. It gets only the lines its message lists: the user's words, paths, commit ids, earlier replies unchanged, and command output. Never your own summary, opinion or instruction. An agent follows its skill; a line of yours, such as what to keep, what to fix or how to land, overrides that skill and breaks the work.
 
 When you are about to do one of these, start the agent for it instead.
@@ -38,20 +40,21 @@ Say the type in one line, such as `Type: bugfix — login rejects valid emails`.
 
 | Type | It is this when | Then |
 |---|---|---|
-| feature | behavior is new or should change. A new project, site, app or screen is a feature | steps 2 to 9 |
-| bugfix | behavior is wrong today | steps 2 to 9 |
-| refactor | structure changes, behavior must not | steps 2 to 9 |
-| performance | same behavior, must be faster or lighter | steps 2 to 9 |
-| infra | cloud resources, networking, permissions, containers, deploy setup | steps 2 to 9 |
+| feature | behavior is new or should change. A new project, site, app or screen is a feature | steps 2 to 10 |
+| bugfix | behavior is wrong today | steps 2 to 10 |
+| refactor | structure changes, behavior must not | steps 2 to 10 |
+| performance | same behavior, must be faster or lighter | steps 2 to 10 |
+| infra | cloud resources, networking, permissions, containers, deploy setup | steps 2 to 10 |
 | chore | dependencies, config, tooling, CI | start one `tiger-engineer` with the request as its task, and show its report |
 | docs | only words change | the same as chore |
+| simplify | "simplify", "make it smaller", "reduce the code", "too much code", "make it easier to read", with nothing to add or fix | start one `tiger-simplifier` with the request, then one `tiger-reviewer` with the request and its commits, as in "Simplify only" below |
 | review | "review", "audit", "is this safe" | start one `tiger-reviewer` with the request, and show its findings unchanged |
 | question | they want an answer, not a change | start one `tiger-planner` with `Job: answer` and the request, and show the answer |
 | grill | "grill me", "interview me", "think it through", "what would this need": they want to be asked, not to build | steps 2 and 3 only, then the answers listed back. Nothing is planned, built or written |
 
 "Continue", or a request that picks up a version still being built, starts at step 4.
 
-For steps 2 to 9, put them in your to-do list now, and tick each off when it is done. For a grill, put steps 2 and 3 and "list the answers back and stop".
+For steps 2 to 10, put them in your to-do list now, and tick each off when it is done. For a grill, put steps 2 and 3 and "list the answers back and stop".
 
 ## 2. Understand
 
@@ -141,7 +144,21 @@ A cherry-pick that stops on a conflict: run `git cherry-pick --abort`, and build
 
 Run every command under `Accept`. Keep what each one printed last. A command that could not run, such as one that needs a service that is not up, is not a pass: it is reported as not checked, with the command, so the user can run it.
 
-## 8. Review
+## 8. Simplify
+
+Start a `tiger-simplifier`:
+
+```
+Project: <the folder you are in>
+Spec: <the Spec path>
+Range: <the Range line>
+Checks: <the Checks command>
+Accept: <the Accept commands>
+```
+
+When its report has a `Commit`, run `Checks`, `Map` and step 7 again. Anything red that was green before it: undo its commits with `git revert --no-edit <each of its commits, newest first>`, run `Checks` again, and go on with the code as it was. A simplify is undone, never fixed.
+
+## 9. Review
 
 Start a `tiger-reviewer` with these three lines and nothing else:
 
@@ -153,7 +170,7 @@ Range: <the Range line>
 
 Never tell it what you think of the work, and never pass it an engineer's report. A reviewer told that the work is good will agree.
 
-`Review: pass` and nothing red at step 7 goes straight to step 9. Otherwise every command that was red and every `high` or `medium` finding goes to one new `tiger-engineer`, together:
+`Review: pass` and nothing red at step 7 goes straight to step 10. Otherwise every command that was red and every `high` or `medium` finding goes to one new `tiger-engineer`, together:
 
 ```
 Project: <the folder you are in>
@@ -174,9 +191,9 @@ Recheck: <the findings that were sent to be fixed, unchanged>
 There is no third review.
 
 - A `high` finding that is still open, or a command that is still red, gets one more fix and one more run of the commands. Still there after that: the result is `blocked`.
-- A `medium` finding that is still open does not block. It goes to step 9 under `Open`.
+- A `medium` finding that is still open does not block. It goes to step 10 under `Open`.
 
-## 9. Close
+## 10. Close
 
 Start a new `tiger-planner`, on `sonnet`:
 
@@ -189,18 +206,46 @@ Accept: <each command with what it printed last>
 Review: <the last reviewer's whole reply>
 Open: <the findings that are still open, or "none">
 Engineers: <every engineer's whole report>
+Simplifier: <its whole report, or "none">
 ```
 
 The message is these lines and nothing more. What happens to the version's folder, the branch and the open findings is decided by `tiger-planning`, not by you.
 
 Print its reply, unchanged. That is the report. When the `Type` line from step 2 said another version follows, such as the request after a move into the layers, and this version is done, go back to step 2 with the user's request. Otherwise the report is the last thing you say.
 
+## Simplify only
+
+For the `simplify` type. It is built on its own branch, so the branch you are on never holds a half-done simplify.
+
+1. Run `git switch -c vibe/simplify`.
+2. Start a `tiger-simplifier`:
+
+```
+Project: <the folder you are in>
+Request: <the user's words, unchanged>
+```
+
+3. Print its report unchanged. When it has no `Commit`, run `git switch - && git branch -D vibe/simplify` and stop.
+4. Start a `tiger-reviewer`:
+
+```
+Project: <the folder you are in>
+Request: <the user's words, unchanged>
+Range: <the branch you started from>..vibe/simplify
+```
+
+5. Print its reply unchanged.
+   - No `high` finding and no red command: run `git switch - && git merge --ff-only vibe/simplify && git branch -d vibe/simplify`, and say it landed.
+   - A `high` finding or a red command means the simplify changed something: run `git switch - && git branch -D vibe/simplify`, and say nothing was kept.
+
+The `medium` findings are listed for the user. Nothing is fixed here.
+
 ## When you cannot start agents
 
 Some agents have no way to start another agent. Only then, do each job yourself, in the same order and with the same waits at steps 3 and 5.
 
-- The planner's jobs: load `tiger-planning`, and `tiger-system-design` with `tiger-grill` for a new system, and do the job as it is written there.
+- The planner's jobs: load `tiger-planning` and `tiger-memory`, and `tiger-system-design` with `tiger-grill` for a new system, and do the job as it is written there.
 - An engineer's task: load `tiger-code-quality`, `tiger-design-principles`, `tiger-refactoring`, `tiger-hexagonal`, `tiger-verification`, `tiger-performance`, `tiger-logging`, `tiger-configuration` and `tiger-code-map`, and `tiger-fullstack` when the task touches an HTTP API, a Flutter app or containers, then build the task with the task loop from `tiger-verification`.
-- The review: never review what this session built. Skip step 8, close the version, and tell the user to open a new session and run `/vibe review`.
+- The simplify and the review: never judge what this session built. Skip steps 8 and 9, close the version, and tell the user to open a new session and run `/vibe simplify` and then `/vibe review`.
 
-You can start agents but there is no `tiger-planner`, `tiger-engineer` or `tiger-reviewer`: start a general one, and make the first line of its message the skills to load, from the list above, or `tiger-review` for the reviewer.
+You can start agents but there is no `tiger-planner`, `tiger-engineer`, `tiger-simplifier` or `tiger-reviewer`: start a general one, and make the first line of its message the skills to load, from the list above, or `tiger-simplify` for the simplifier, or `tiger-review` for the reviewer.

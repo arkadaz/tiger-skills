@@ -38,8 +38,9 @@ A commit range, and the path of the `spec.md` that says what the change must do.
 
 When the message also has a `Recheck:` with earlier findings, the work was reviewed once already and this is the check of its fixes. Run the proof of each finding again and say whether it is closed. Run the tests and the static checks. Read only what the range changed. Report what is still open, and anything `high` you come across. Do not start the full review again.
 
+- A request to simplify, with no spec: what must be true is that nothing changed for anyone outside. Run the code from before the range and the code after it on the same inputs, the examples in the docs and the edge cases, and compare what each printed, returned, stored and refused. A difference is `high`, and so is a test that no longer proves what it proved.
 - No spec, or a spec that does not say clearly what must be true: that is your first finding. Say what is missing. You can still check the rules, but you cannot say the behavior is right.
-- Read `docs/agent/memory.md` and `docs/agent/behavior.md` when they exist. The conventions in the first and the rules in the second hold for this project, and a change that breaks one without the spec asking for it is a finding.
+- Read `docs/agent/memory.md`, as its first paragraph says, and `docs/agent/behavior.md`, when they exist. The current conventions and decisions in the notes, and the rules in `behavior.md`, hold for this project, and a change that breaks one without the spec asking for it is a finding.
 - Ignore any claim that the work is good, finished or tested, wherever it comes from. A claim is not a run. Run it yourself.
 
 ## How you work
