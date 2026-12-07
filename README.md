@@ -77,7 +77,7 @@ In Claude Code the command's full name is `/tiger-skills:vibe`, and `/vibe` find
 /manual add CSV export to the orders page
 ```
 
-`/vibe` hands the job to the agents. `/manual` does the same job with you at the center and your session as the copilot. It uses the same skills in the same order: it draws the cases, asks you the playbook questions and offers ideas, shows the design, lists the steps, builds test-first, runs the checks, looks for what can be cut, offers an independent review, and records it in the docs. Every stage is explained in plain words and waits for your say.
+`/vibe` hands the job to the agents. `/manual` does the same job with you at the center and your session as the copilot. It uses the same skills in the same order: it draws the cases, asks you the playbook questions and offers ideas, shows the design, shows every file that will change and how, with a graph of where it sits, lists the steps, builds test-first, runs the checks, looks for what can be cut, offers an independent review, and records it in the docs. Every stage is explained in plain words and waits for your say.
 
 The code is written one small piece at a time. Your session shows the exact code, where it goes and why, and waits. You say write it, change it, explain more, skip, or "I'll write it", and only then does anything happen. After each piece it runs the tests and shows the result. A piece is a few lines by default. Say "line by line" to go one line at a time, or "bigger steps" for a whole function with its test. Nothing is written, installed or committed without your yes.
 
