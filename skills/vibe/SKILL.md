@@ -1,6 +1,6 @@
 ---
 name: vibe
-description: One entry point for coding work. The user says what they want in plain words. This skill classifies the request (feature, bug fix, refactor, performance, infra, chore, docs, review, question, grill, simplify) and conducts the work in a fixed order - a tiger-planner agent reads the project and draws the decision tree, the user is asked every open question and says yes, tiger-engineer agents build each task test-first, every result is checked with a real run, a tiger-simplifier makes the code easier to read, smaller and faster without changing what it does, a tiger-reviewer that did not write the code reviews it, and the planner records it under docs/human and docs/agent. Use when the user types /vibe or asks to vibe something, and for any request to build, fix, change, refactor, simplify or review code in a project that already has a docs/agent folder.
+description: One entry point for coding work. The user says what they want in plain words. This skill classifies the request (feature, bug fix, refactor, performance, infra, chore, docs, review, security, question, grill, simplify) and conducts the work in a fixed order - a tiger-planner agent reads the project and draws the decision tree, the user is asked every open question and says yes, tiger-engineer agents build each task test-first, every result is checked with a real run, a tiger-simplifier makes the code easier to read, smaller and faster without changing what it does, a tiger-reviewer that did not write the code reviews it, and the planner records it under docs/human and docs/agent. Use when the user types /vibe or asks to vibe something, and for any request to build, fix, change, refactor, simplify or review code in a project that already has a docs/agent folder.
 ---
 
 # Vibe
@@ -48,7 +48,8 @@ Say the type in one line, such as `Type: bugfix — login rejects valid emails`.
 | chore | dependencies, config, tooling, CI | start one `tiger-engineer` with the request as its task, and show its report |
 | docs | only words change | the same as chore |
 | simplify | "simplify", "make it smaller", "reduce the code", "too much code", "make it easier to read", with nothing to add or fix | start one `tiger-simplifier` with the request, then one `tiger-reviewer` with the request and its commits, as in "Simplify only" below |
-| review | "review", "audit", "is this safe" | start one `tiger-reviewer` with the request, and show its findings unchanged |
+| review | "review", "audit", "is this safe", about one change, branch or commit range | start one `tiger-reviewer` with the request, and show its findings unchanged |
+| security | "secure", "harden", "hack", "pentest", "scan for vulnerabilities", "make it safe": the whole project | hack and patch, as in "Security" below |
 | question | they want an answer, not a change | start one `tiger-planner` with `Job: answer` and the request, and show the answer |
 | grill | "grill me", "interview me", "think it through", "what would this need": they want to be asked, not to build | steps 2 and 3 only, then the answers listed back. Nothing is planned, built or written |
 
@@ -240,12 +241,56 @@ Range: <the branch you started from>..vibe/simplify
 
 The `medium` findings are listed for the user. Nothing is fixed here.
 
+## Security
+
+For the `security` type: hack, patch everything, and hack again to confirm. The attacker and the patcher are new agents every round, so the attacker never judges a patch it wrote, and every round looks with fresh eyes.
+
+1. Run `git switch -c vibe/security`.
+2. **Attack.** Start a `tiger-reviewer`:
+
+```
+Project: <the folder you are in>
+Request: <the user's words, unchanged>
+Attack: round <n>
+```
+
+From round 2 on, add the line `Patched: <every earlier attack reply and patch report, unchanged, in order>`.
+
+3. Print its reply unchanged.
+   - No finding in round 1: run `git switch - && git branch -D vibe/security`, say nothing needed patching, and stop.
+   - No `high` and no `medium` finding in a later round: go to step 6. A finding the user left alone does not count.
+   - Round 1 with findings: ask "Patch all of these?" and end your turn. This is the only question. A no: run `git switch - && git branch -D vibe/security` and stop.
+4. **Patch.** Start a `tiger-engineer`:
+
+```
+Project: <the folder you are in>
+Task: security round <n>
+Patch: <the whole reply of this round's attack, unchanged>
+```
+
+When the user named findings to leave alone, add the line `Leave alone: <the user's words>`, in every round.
+
+5. Go back to step 2 with the next round. A finding that is still there after two patches stops the loop: the result is `blocked`, and it goes to step 6 under `Open`. Never more than 3 rounds: the patch completes the whole checklist and attacks its own work, so the next attack is there to confirm.
+6. **Close.** Start a new `tiger-planner`, on `sonnet`:
+
+```
+Job: close
+Project: <the folder you are in>
+Version: security
+Result: <done, or blocked>
+Rounds: <every attack reply and patch report, unchanged, in order>
+Open: <the findings still open, or "none">
+```
+
+Print its reply, unchanged. That is the report.
+
 ## When you cannot start agents
 
 Some agents have no way to start another agent. Only then, do each job yourself, in the same order and with the same waits at steps 3 and 5.
 
-- The planner's jobs: load `tiger-planning` and `tiger-memory`, and `tiger-system-design` with `tiger-grill` for a new system, and do the job as it is written there.
-- An engineer's task: load `tiger-code-quality`, `tiger-design-principles`, `tiger-refactoring`, `tiger-hexagonal`, `tiger-verification`, `tiger-performance`, `tiger-logging`, `tiger-configuration` and `tiger-code-map`, and `tiger-fullstack` when the task touches an HTTP API, a Flutter app or containers, then build the task with the task loop from `tiger-verification`.
+- The planner's jobs: load `tiger-planning`, `tiger-memory`, `tiger-security`, `tiger-logging` and `ste80-humanizer`, and `tiger-system-design` with `tiger-grill` for a new system, and do the job as it is written there.
+- An engineer's task: load `tiger-code-quality`, `tiger-design-principles`, `tiger-refactoring`, `tiger-hexagonal`, `tiger-verification`, `tiger-performance`, `tiger-logging`, `tiger-security`, `tiger-configuration` and `tiger-code-map`, and `tiger-fullstack` when the task touches an HTTP API, a Flutter app or containers, then build the task with the task loop from `tiger-verification`.
 - The simplify and the review: never judge what this session built. Skip steps 8 and 9, close the version, and tell the user to open a new session and run `/vibe simplify` and then `/vibe review`.
+- A security request: load `tiger-security`. The attack and the patch are still never judged by the one who made them: do the first attack yourself, then tell the user to open a new session and run `/vibe` with the request for each next round.
 
-You can start agents but there is no `tiger-planner`, `tiger-engineer`, `tiger-simplifier` or `tiger-reviewer`: start a general one, and make the first line of its message the skills to load, from the list above, or `tiger-simplify` for the simplifier, or `tiger-review` for the reviewer.
+You can start agents but there is no `tiger-planner`, `tiger-engineer`, `tiger-simplifier` or `tiger-reviewer`: start a general one, and make the first line of its message the skills to load, from the list above, or `tiger-simplify` for the simplifier, or `tiger-review` and `tiger-security` for the reviewer.

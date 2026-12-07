@@ -9,11 +9,11 @@ A review is proof, not opinion. Every finding is one of two things: a command yo
 
 The reviewer is never the one who wrote the code. An author reads the code the way it was meant, and a long session forgives what it has seen a hundred times. Review in a fresh context, from the spec and the diff alone.
 
-The spec sets the size. A finding is about what this change built: a spec line it breaks, a wrong result, a hole, lost data, a test that cannot fail, a rule broken in a line it added, or more than the spec needs. A practice the skills would add to code the spec did not ask for is never a finding. A review never asks for a new setting, log line, check, limit, option, layer, test or doc.
+The spec sets the size. A finding is about what this change built: a spec line it breaks, a wrong result, a hole, lost data, a test that cannot fail, a rule broken in a line it added, or more than the spec needs. A practice the skills would add to code the spec did not ask for is never a finding. A review never asks for a new setting, log line, check, limit, option, layer, test or doc. The one exception is what the change built must be built with: a wall of `tiger-security` for its row in "What applies", and an audit record of `tiger-logging` for each change to stored data. A missing one is a hole.
 
 You may add a test to prove a finding. You change no product code unless the user asks for the fixes.
 
-The rules behind these checks are in `tiger-code-quality`, `tiger-design-principles`, `tiger-refactoring`, `tiger-hexagonal`, `tiger-verification`, `tiger-decision-tree`, `tiger-performance`, `tiger-logging` and `tiger-configuration`, in `tiger-terraform` for infrastructure, and in `tiger-fullstack` for an HTTP API, a Flutter app or containers. Load them if they are not already in your context.
+The rules behind these checks are in `tiger-code-quality`, `tiger-design-principles`, `tiger-refactoring`, `tiger-hexagonal`, `tiger-verification`, `tiger-decision-tree`, `tiger-performance`, `tiger-logging`, `tiger-security` and `tiger-configuration`, in `tiger-terraform` for infrastructure, and in `tiger-fullstack` for an HTTP API, a Flutter app or containers. Load them if they are not already in your context.
 
 ## What to review
 
@@ -62,7 +62,8 @@ A search finds only some of it. Then read every added line, product code and tes
 - code that was written before its data was designed: the types say nothing and the functions pass loose values around
 - more than was asked: a limit, a check, an option or a rule the spec never named, or input checked far harder than whoever sends it can justify
 - a smell from `tiger-performance`: a query or a request in a loop, a search in a loop, everything loaded to use a little, a call with no time limit
-- a smell from `tiger-logging`: an error logged and passed on, a sentence glued from values, a secret or a whole record in a log line, a log line in a business rule
+- a smell from `tiger-logging`: an error logged and passed on, a sentence glued from values, a secret or a whole record in a log line, a log line in a business rule, a line or an error answer without the trace id, a change to stored data with no audit record in the same transaction
+- a smell from `tiger-security`: a query, command or path built from input, a route that is open unless a line closes it, a check of the owner only on the screen, a price, owner or role read from the request body
 - a smell from `tiger-configuration`: an address, a credential or a limit written in the code, the environment read deep inside, a setting checked late
 
 ## 4. Probe it
@@ -72,7 +73,7 @@ Work on a scratch copy or a throwaway branch, so the change under review stays a
 | Question | The run that answers it |
 |---|---|
 | Is the behavior right? | For each acceptance criterion, write the input a plausible wrong implementation would get wrong, as a test, and run it. A failing probe is a finding and the test is its proof. |
-| Is every path covered? | Build the tree with `tiger-decision-tree` for each rule the change touches, from the request alone, before you read the tree in the spec's Cases section. Draw only what our code decides, as that skill says. A path with no row in the spec, or no row in a test, is a finding. Run that path to show what happens. |
+| Is every path covered? | Draw the code's tree of every function the change touched, from the code as built, as "Trees from the code" in `tiger-decision-tree` says. A leaf marked `!`, a leaf with no test, and a leaf the spec does not have are findings. Then build the tree with `tiger-decision-tree` for each rule the change touches, from the request alone, before you read the tree in the spec's Cases section. Draw only what our code decides, as that skill says. A path with no row in the spec, or no row in a test, is a finding. Run that path to show what happens. |
 | Can the tests fail? | Break one line the change added, run its tests, restore the line. If nothing failed, those tests prove nothing. |
 | Is a journey flaky? | Run the browser journeys this change touches, and the smoke journeys, 10 times in a row against one running stack. A journey that fails in any run is a high finding, with that run's output. One green run proves nothing about a journey that fails one time in five. |
 | Is every test needed? | Remove a test, break the rule it claims to protect, run the rest. If another test still fails, it was a duplicate. If no rule of ours could break it at all, it tests the framework. |
@@ -88,9 +89,9 @@ Work on a scratch copy or a throwaway branch, so the change under review stays a
 
 ## 5. Security runs
 
-Only what this change added.
+Only what this change added, as "Hack" in `tiger-security` says, cut down to the diff: read how each input the change added travels, then attack it. A request to hack, pentest or scan the whole project does all of "Hack" instead.
 
-- Run the scanners the project has: gitleaks, semgrep, bandit, `npm audit`, `pip-audit`, `cargo audit`.
+- Run the tools of "Hack" that are on the machine.
 - Search the added lines for secrets:
 
 ```bash
@@ -98,7 +99,8 @@ git diff <base>..HEAD | grep -nEi '^\+.*(api[_-]?key|secret|passw|token|credenti
 git diff <base>..HEAD | grep -nE '^\+.*(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|xox[baprs]-|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)'
 ```
 
-- Try each of these where it applies, with a real request or test, and count it only when the run shows the hole: injection into a query, shell, template or path; reaching another user's data; a secret or personal data in a response or a log; a check-then-act race; unsafe deserialization or `eval`; script injected into a page.
+- For every route, table, input and outside call the change added, make the attacks of "Hack" in the categories it touches, and the race where it reads then writes. Each is a real request, query or test, and counts only when the run shows the hole.
+- For every change to stored data the change added, check its audit record as "Prove it" in `tiger-logging` says.
 
 A real secret in the code: revoke it, rotate it, remove it from history, check the logs for use, tell the owner — in that order. If it was already pushed, the result is `blocked`.
 

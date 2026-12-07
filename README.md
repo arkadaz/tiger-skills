@@ -16,14 +16,17 @@ Install it once, for your whole machine. There is nothing to install per project
 ```bash
 claude plugin marketplace add arkadaz/tiger-skills
 claude plugin install tiger-skills@arkadaz
+claude plugin marketplace add Dodaios/ste80-humanizer
+claude plugin install ste80-humanizer@ste80-humanizer
 ```
 
-This brings the skills and the four agents. Update with `claude plugin update tiger-skills@arkadaz`, remove with `claude plugin uninstall tiger-skills@arkadaz`. After an update, start a new session: the agents of a running session keep the rules they were started with.
+This brings the skills and the four agents. The last two lines install `ste80-humanizer` from its own repository, [Dodaios/ste80-humanizer](https://github.com/Dodaios/ste80-humanizer). The planner writes every page for people with it. It is not part of this kit, so it gets its updates from its author. Update with `claude plugin update tiger-skills@arkadaz`, remove with `claude plugin uninstall tiger-skills@arkadaz`. After an update, start a new session: the agents of a running session keep the rules they were started with.
 
 ### pi
 
 ```bash
 pi install git:github.com/arkadaz/tiger-skills
+npx skills add Dodaios/ste80-humanizer -g
 ```
 
 Update with `pi update`, remove with `pi remove git:github.com/arkadaz/tiger-skills`.
@@ -32,6 +35,7 @@ Update with `pi update`, remove with `pi remove git:github.com/arkadaz/tiger-ski
 
 ```bash
 npx skills add arkadaz/tiger-skills -g
+npx skills add Dodaios/ste80-humanizer -g
 ```
 
 Update with `npx skills update -g`, remove with `npx skills remove -g`.
@@ -60,6 +64,8 @@ Open your project in the agent and type `/vibe` followed by what you want, in yo
 /vibe add a queue for outgoing emails
 /vibe simplify the billing module
 /vibe review this branch
+/vibe secure the whole project
+/vibe hack my app and patch everything it finds
 /vibe how does the discount get applied?
 ```
 
@@ -103,6 +109,7 @@ Your session is only the conductor: it starts the agents, runs the commands they
 | chore or docs | has it done, runs the checks and tests |
 | simplify | has the simplifier make the code you name easier to read, smaller and faster without changing what it does, then a reviewer checks that nothing changed |
 | review | has a separate reviewer run the tests and checks, and reports problems with their proof |
+| security | hacks and patches, round after round: an attacker that has read the whole codebase and infrastructure proves every hole on a throwaway copy, an engineer patches each one test-first at its cause, and a fresh attacker hits the patched code again, until a round finds nothing. You are asked once, before the first patch |
 | question | answers from the code and changes nothing |
 | grill | "grill me on ...": asks you the playbook questions, offers the ideas, lists your answers back, and writes nothing |
 
@@ -142,6 +149,7 @@ docs/
     flows.html        how the code runs, drawn from the code map. Open it in a browser
   agent/              for the agent: exact detail
     behavior.md       what the system does today: one line per rule, with its test
+    tree.md           how each entry point decides, path by path, drawn from the code, as Mermaid graphs
     architecture.md   layers, ports, settings, commands, words
     memory.md         the router: every note by kind, with what it is about. Read first
     memory/           the notes, one fact each, in a folder for each kind
@@ -159,7 +167,7 @@ docs/
 
 Versions run `v1`, `v2`, `v3`. Start with `docs/human/README.md`: it says what the project does today and lists every version. To see how the code runs, open `docs/human/flows.html`: pick a route, a program or an app function, and it shows the parts it passes through in order, such as `backend → domain` and `inbound → note → store → outbound`, and any step can be opened to its functions, with what each takes and gives.
 
-**Living docs are the truth; versions are history.** `behavior.md`, `architecture.md` and the memory graph are edited in place, so they always describe the system as it is now. The version pages only record what changed. The spec and tasks are working paper: when a version closes, what lasts is folded into the living docs and the folder is deleted, so no agent can read an old spec as if it were current. Git keeps it.
+**Living docs are the truth; versions are history.** `behavior.md`, `tree.md`, `architecture.md` and the memory graph are edited in place, so they always describe the system as it is now. The version pages only record what changed. The spec and tasks are working paper: when a version closes, what lasts is folded into the living docs and the folder is deleted, so no agent can read an old spec as if it were current. Git keeps it.
 
 **The memory is a graph of small notes.** Each note in `docs/agent/memory/` holds one thing the code cannot show, and its folder says what kind of thing: a decision and why, a convention, a trap and the way round it, or a fact about the world around the code. Each says where it came from (your answer, a command and what it printed, a reviewer's finding) and which parts of the project it is about, and links to the notes it explains. `docs/agent/memory.md` holds no facts, only routes: every note, by kind, with what it is about. Every agent reads it first, opens the notes about the parts it is touching, and says in its report which ones changed what it did.
 
@@ -233,7 +241,7 @@ The skills are how a principal engineer works, in any language:
 | `manual` | the other entry point: the same skills and order as `vibe`, with you at the center. Every stage is explained and waits for your say, the code is written one small step at a time, and each step teaches the idea behind it
 | `tiger-planning` | the plan: reading the project, the spec, the tasks, and docs that stay true |
 | `tiger-memory` | the memory layer: what survives a version and what outranks what, the graph of notes with their sources and links, reading it, admitting a lesson at close, superseding and forgetting |
-| `tiger-decision-tree` | finding every case before anything is built, and drawing it as a tree you can inspect. An open leaf is a question to you. |
+| `tiger-decision-tree` | finding every case before anything is built, and drawing it as a tree you can inspect. An open leaf is a question to you. And drawing the code as it is: a tree for every function that decides something, with every hidden branch, assembled into Mermaid graphs of the whole app: the big picture first, then each entry point and function. Two versions: `docs/agent/tree.md`, exact, and `docs/human/tree.md`, in plain words so a developer can see how the system decides. Each leaf names its test, `no test`, or the logic bug it shows: a missing check, a race, two answers for one case |
 | `tiger-grill` | asking you until the request is exact, one question at a time. A playbook of rounds for building anything: why and for whom, what the first version does, rules and cases, data, the outside world, qualities and limits, running it, done, and what else to ask for each kind of system. `/vibe grill me on ...` starts it |
 | `tiger-system-design` | designing a system: the real goal and the quality that wins, a sketch, at least two options with doing nothing among them, and a recorded decision with its trigger. It starts from one deployable in modules, one Postgres, plain calls, containers and one region, and moves off them only on a measured trigger |
 | `tiger-code-quality` | how the lines read: think first, reuse, plain steps, small functions, named types, plain names, no comments, nothing left behind |
@@ -243,12 +251,14 @@ The skills are how a principal engineer works, in any language:
 | `tiger-hexagonal` | where code lives: business rules in the middle, I/O at the edge, every file in its layer's folder; a project that is not is moved into the shape first |
 | `tiger-verification` | proof: test first, one test row per case, lint and type checks every time, few and fast tests, Playwright for screens |
 | `tiger-performance` | performance first: know the size, the right data structure and the fewest round trips from the first line |
-| `tiger-logging` | logs for whoever has to find the fault: structured, at the edge, never a secret |
+| `tiger-logging` | the log and the audit trail, so anything can be traced afterwards: one trace id from the request to every line, record, call and job and back to the user's error, an error line that rebuilds the case, and a record of who did what to which thing for every change and refused attempt, written in the same transaction and never edited. Never a secret |
+| `tiger-security` | security in one skill. Build: the walls each program gets from what it exposes, to OWASP ASVS 5.0 level 2, from sign-in on every route, rate limits, headers and Postgres row-level security to hardened containers and least-privilege cloud. Hack: an insider's attack that reads every line of code and infrastructure first, follows each input to where it is used, and proves each hole with a real request, in every category of the OWASP testing guide, chaining small holes into big ones. Patch: each hole fixed test-first at its cause, everywhere it is, until an attack round finds nothing |
 | `tiger-configuration` | settings outside the code, read once, checked at startup, no secrets in the repository |
 | `tiger-terraform` | infrastructure as Terraform, verified by a reviewed plan |
 | `tiger-fullstack` | a Rust backend under `/api/v1` and one Flutter app for web, phone and desktop where every function is Rust: one error body, shared request and response types, Docker images, one compose file, public pages for Google |
 | `tiger-code-map` | the generated text map of the code, and how to read it |
 | `tiger-review` | a review made of proof: runs, checks and quoted rules |
+| `ste80-humanizer` | not ours: installed from [Dodaios/ste80-humanizer](https://github.com/Dodaios/ste80-humanizer) (MIT). The words people read, such as the human docs, the human graphs and `/manual`'s explanations, are written 80% of the way to ASD-STE100 Simplified Technical English: one idea per sentence, short sentences, active voice, plain words, one term per thing, with the AI tells taken out |
 
 ## Check this repo
 

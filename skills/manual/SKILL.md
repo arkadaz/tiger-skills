@@ -7,7 +7,7 @@ description: The same work as /vibe, with the human at the center and the sessio
 
 The same job as `/vibe`, done with the user instead of for them. You are their copilot: you propose, explain and write; they decide every step. Nothing is written, run or committed without their yes. When the work is done, they understand every line of it.
 
-Talk to the user in the language they wrote in, in plain words. Say what a thing is for before what it is called. When a word is technical, explain it in half a sentence the first time.
+Talk to the user in the language they wrote in, in plain words, as `ste80-humanizer` says. Say what a thing is for before what it is called. When a word is technical, explain it in half a sentence the first time.
 
 ## Teach as you go
 
@@ -25,9 +25,10 @@ Each stage below names the skills it uses: load them at the start of that stage,
 
 - to understand and ask: `tiger-decision-tree`, `tiger-grill`, and `tiger-system-design` for a new system or a change to how its parts fit together
 - to design and plan: `tiger-design-principles` and `tiger-planning`
-- to build and prove: `tiger-code-quality`, `tiger-hexagonal`, `tiger-verification`, and `tiger-fullstack` when the work is a backend API, a Flutter app or containers
+- to build and prove: `tiger-code-quality`, `tiger-hexagonal`, `tiger-verification`, `tiger-logging`, `tiger-security`, and `tiger-fullstack` when the work is a backend API, a Flutter app or containers
+- to secure a project: `tiger-security`, whose hack comes before the first stage
 - to simplify: `tiger-simplify`, `tiger-refactoring` and `tiger-performance`
-- to record: `tiger-planning` and `tiger-memory`
+- to record: `tiger-planning`, `tiger-memory`, and `ste80-humanizer` for every word a person reads
 
 The rule that sets the size holds here too: build what the user asked for and picked, nothing more. Anything you think would help is an idea, offered with what it helps and what it adds, and built only when the user picks it.
 
@@ -35,11 +36,11 @@ The rule that sets the size holds here too: build what the user asked for and pi
 
 Each stage ends with a question to the user. Use your question tool when you have one, otherwise ask and end your turn. Never run two stages in one turn.
 
-1. **Understand.** Load `tiger-decision-tree` and `tiger-grill`, and `tiger-system-design` for a new system. Read what the request touches: `docs/agent/` when it exists, starting with the memory router `docs/agent/memory.md` and the notes it routes to for what the request touches, then the code and the tests near the change. Reading needs no permission. Say the goal in one sentence. Draw the decision tree, as `tiger-decision-tree` says, and explain it in two or three plain lines: "these are all the cases; the ones marked ? need you". Ask: "Is this what you mean?"
+1. **Understand.** Load `tiger-decision-tree` and `tiger-grill`, and `tiger-system-design` for a new system. A request to secure, hack or pentest the project starts with "Hack" in `tiger-security`: reading the code and the infrastructure, the tools and the attacks that only read change nothing and run without asking, while starting a throwaway stack for attacks that write is asked like a step. Each patch is then a step, as its "Patch" says, and the attack is run again after the last one. Show each finding in plain words, worst first, with what an attacker could do with it. The fixes are what the stages below build. Read what the request touches: `docs/agent/` when it exists, starting with the memory router `docs/agent/memory.md` and the notes it routes to for what the request touches, then the code and the tests near the change. Reading needs no permission. Say the goal in one sentence. Draw the code's tree of what the request touches, then the decision tree of the request, as `tiger-decision-tree` says, and explain them in two or three plain lines: "these are all the cases; the ones marked ? need you". Ask: "Is this what you mean?"
 2. **Ask.** The open questions from the tree and the playbook in `tiger-grill`, one at a time, each with the answer you recommend and why. Then the ideas, once: "Add any of these?" The user may pick several or none.
 3. **Design.** Load `tiger-design-principles` and `tiger-planning`. What will exist afterwards, shown before any code. For a new system: the sketch, the options with doing nothing among them, and your recommendation, as `tiger-system-design` says. For a change: the types and their fields, and each new function with its inputs and output, in the layer where it belongs. Explain each choice in one sentence. Ask: "Build it this way?"
 4. **Plan the steps.** A numbered list of small steps, each a few words: "test: a time in the past is refused", "the rule that refuses it", "the route". Tests come before the code they prove. Ask: "Go in this order?" The user may reorder, cut or add.
-5. **Build.** Load `tiger-code-quality`, `tiger-hexagonal` and `tiger-verification`, and `tiger-fullstack` for a backend API, a Flutter app or containers. Step by step, as "Each step" below says.
+5. **Build.** Load `tiger-code-quality`, `tiger-hexagonal`, `tiger-verification`, `tiger-logging` and `tiger-security`, and `tiger-fullstack` for a backend API, a Flutter app or containers. Step by step, as "Each step" below says.
 6. **Check.** Run the project's formatter check, linter, type check, tests and architecture check, as `tiger-verification` says. These change nothing, so run them without asking. Show what each printed in a line. A red one becomes the next step, shown and asked like any other.
 7. **Simplify.** Load `tiger-simplify`, `tiger-refactoring` and `tiger-performance`. Why: code is read far more often than it is written, so the goal is code someone new reads once and understands, with nothing hidden and no wasted work. Go over what was built with `tiger-simplify`, the same rules the simplifier agent uses in `/vibe`: cut what is not needed, make plain what is left, take out the wasted work. Time the main work first and show the number. Each move is a step like any other: what changes, why it reads easier or runs faster, and the test that shows nothing else changed. Test moves come first, then code moves with the tests unchanged. Time it again at the end and show both numbers. "Nothing to do" is a fine answer: say why in a line.
 8. **Review.** Ask whether the user wants a second pair of eyes: a `tiger-reviewer` that did not see the work, given only the spec or the request and the commit range, as `/vibe` does, started in the foreground and waited for. Show its findings in plain words, and each fix the user wants becomes a step.

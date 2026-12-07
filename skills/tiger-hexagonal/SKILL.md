@@ -57,7 +57,7 @@ An inbound adapter does three things: read the input, call one use case, format 
 
 The shape is not optional. A project whose architecture check fails is moved into the shape before anything else is built in it. Whether to move is never a question for the user, and how the project was built before is no reason to wait.
 
-- The move is a refactor version of its own, planned as `tiger-planning` says. Until it is done, every other request waits for it, except a bug fix.
+- The move is a refactor version of its own, planned as `tiger-planning` says. Until it is done, every other request waits for it, except a bug fix or a security fix, which is fixed where the code is now.
 - `docs/agent/architecture.md` lists each file that is not in its layer's folder yet, and the folder it moves to.
 - Each task moves the files of one layer into its folder and fixes the imports, with no other change. The same tests pass after it.
 - A file that holds both a rule and its I/O is split first: the rule into the domain, the I/O into an adapter behind a port.

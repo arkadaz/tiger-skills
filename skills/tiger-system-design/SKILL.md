@@ -70,7 +70,7 @@ Start synchronous. Go async only for a reason that is true today:
 
 Then:
 
-- A **command** asks one part for one outcome: `ShipOrder`. An **event** states a fact for anyone: `OrderPlaced`, in the past tense, immutable, with an id, a schema version, a correlation id and the time it happened. It carries no logic and only the fields a reader cannot look up.
+- A **command** asks one part for one outcome: `ShipOrder`. An **event** states a fact for anyone: `OrderPlaced`, in the past tense, immutable, with an id, a schema version, the trace id and the time it happened. It carries no logic and only the fields a reader cannot look up.
 - Delivery is at least once. Every consumer is idempotent: it remembers the ids it handled.
 - Order holds only within one key, such as the order id.
 - Acknowledge after the work is done. Retries are a setting of the queue, three to five with backoff, then a dead-letter queue that someone watches. Never retry forever.
@@ -105,7 +105,7 @@ Failure is normal once a call leaves the process.
 - A schema change that old code must survive is expand, migrate, contract: add the new column, move the data and write both, then drop the old one once nothing reads it.
 - Know how to go back before going forward: the previous image, and a schema the previous image can still read.
 - Blue-green, canary releases and feature flags only when the user asks for that safety. A flag has an owner and a removal date.
-- A service with users reports the four signals: how long requests take, how many there are, how many fail, and how full it is (connections, memory, queue depth). Logs carry a correlation id set once at the edge (`tiger-logging`). Tracing across services when there is more than one service.
+- A service with users reports the four signals: how long requests take, how many there are, how many fail, and how full it is (connections, memory, queue depth). Logs and the audit trail carry a trace id set once at the edge (`tiger-logging`). Tracing across services when there is more than one service.
 - A health check tests what the service needs, such as the database, not only that it answers.
 
 ## Splitting a service

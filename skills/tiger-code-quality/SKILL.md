@@ -11,7 +11,7 @@ The request sets the size. Build what it asks for, about as much as a good teamm
 
 When two rules pull apart, the reader wins: choose the version a new teammate understands fastest.
 
-This skill is about how the lines read. `tiger-design-principles` is about the shape they sit in. `tiger-refactoring` is about changing code that already exists. `tiger-performance`, `tiger-logging` and `tiger-configuration` cover speed, logs and settings. A principal engineer uses all of them, in any language.
+This skill is about how the lines read. `tiger-design-principles` is about the shape they sit in. `tiger-refactoring` is about changing code that already exists. `tiger-performance`, `tiger-logging`, `tiger-configuration` and `tiger-security` cover speed, logs and the audit trail, settings, and security. A principal engineer uses all of them, in any language.
 
 ## 1. Think before you write
 

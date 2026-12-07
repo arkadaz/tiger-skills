@@ -17,6 +17,7 @@ Simplify code that works. Code that is red is fixed first, by someone else.
 
 - For the same input, the program prints, returns, stores, sends and refuses exactly what it did before: the same output, error messages, exit codes, routes, status codes and files.
 - What the spec or a rule of another skill asks for stays: the layers and their folders, a port for each outside system, the shape of the API, a named type for a value that means something.
+- Every wall stays, even when no test fails without it: a sign-in or owner check, a row-level policy and the line that names the caller, a rate or size limit, an audit record, a trace id. A second wall is not a duplicate.
 - Every name the docs point to keeps its name: a test, a function, a command or a file named in `docs/`. The docs are not yours to change.
 - No new file, layer, dependency, setting, option or comment.
 - Never slower and never more memory: the time is measured before and after, and a move that makes it slower is undone.

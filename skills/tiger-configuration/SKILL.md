@@ -24,6 +24,7 @@ The same build must run on a laptop, in a test environment and in production, an
 - Nothing else reads the environment. What needs a setting is handed that value where the program is wired together.
 - Business rules never see the settings value, only the plain values they need.
 - Settings do not change after startup.
+- Each setting is drawn in the settings graph of `docs/agent/tree.md` (`tiger-decision-tree`): the component that reads it, its default, and each decision it changes.
 
 ## Where the values come from
 

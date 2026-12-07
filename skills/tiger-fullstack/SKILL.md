@@ -7,7 +7,7 @@ description: A full-stack app the way a principal engineer builds it. One Rust b
 
 One app codebase runs everywhere. Flutter draws the screens and Rust does everything else, the same Rust on every platform. The only other program is the backend, which is also Rust. The browser and the phone both talk to it under `/api/v1`.
 
-The other skills hold here too. Each part is hexagonal (`tiger-hexagonal`). Settings come from the environment (`tiger-configuration`). Logs go to standard output (`tiger-logging`).
+The other skills hold here too. Each part is hexagonal (`tiger-hexagonal`). Settings come from the environment (`tiger-configuration`). Logs go to standard output, and every change is in the audit trail (`tiger-logging`). Every route, table and image has its walls (`tiger-security`).
 
 ## The stack
 
@@ -129,7 +129,7 @@ POST   /api/v1/orders/{orderId}/cancel      an action that is not create, change
 | the body is not JSON, a query parameter cannot be read, or the path is not valid text, such as `%FF` | 400 |
 | not signed in, or the session expired | 401 |
 | signed in, but this caller may not do this | 403 |
-| no such record, an id in the path that is not in our format, or a record that belongs to someone else | 404 |
+| no such record, an id in the path that is not in our format, or a record that belongs to someone else | 404, apart from a DELETE, as under "Safe to send twice" |
 | it conflicts with what is stored: a duplicate, or the wrong state such as "already shipped" | 409 |
 | the body is too large | 413 |
 | the body is not `application/json` | 415 |
@@ -158,7 +158,7 @@ Every 4xx and 5xx answer has the same shape, the problem details of RFC 9457, se
 - `type` names the kind of problem, and the app switches on it. Use `about:blank` when the status says it all.
 - `title` is the same for every problem of that type. `detail` describes this one.
 - A 422 lists every field that is wrong: `"errors": [{"detail": "must be an email address", "pointer": "#/email"}]`.
-- `traceId` is the id in the log line for this request, so a user's screenshot leads to the log.
+- `traceId` is the `trace_id` on every log line and audit record of this request (`tiger-logging`), so a user's screenshot leads to all of them.
 - A 500 says only "Internal error" and its `traceId`. The stack trace, the SQL and the error text go to the log, never to the response.
 - One place builds it: one error type in the backend, with one `IntoResponse` that maps each domain error to its status and its type. A handler never writes its own error JSON.
 
@@ -184,7 +184,7 @@ Every 4xx and 5xx answer has the same shape, the problem details of RFC 9457, se
 
 ## Safe to send twice
 
-- GET, PUT and DELETE give the same result when they are sent twice. A DELETE of a record that is already gone answers 204 again, so a phone that sends it again after a lost answer sees no error.
+- GET, PUT and DELETE give the same result when they are sent twice. A DELETE of a record that is already gone answers 204 again, so a phone that sends it again after a lost answer sees no error. So does a DELETE of someone else's record, which is left as it is and written to the audit trail as `refused`: to the caller, both look like a record that is not there.
 - A POST that must not happen twice, such as placing an order or taking a payment, takes an `Idempotency-Key` header. The same key again returns the first answer and does nothing new (IETF draft `httpapi-idempotency-key-header`). A phone on a bad network sends things twice.
 
 ## Health
@@ -205,10 +205,10 @@ Every 4xx and 5xx answer has the same shape, the problem details of RFC 9457, se
 
 | Risk | The rule |
 |---|---|
-| API1 object level authorization | every id in a request is checked against the caller in the use case, and a record that is not theirs is 404 |
-| API2 authentication | as under Sign-in. Sign-in, sign-up and password reset answer 429 when called too often |
+| API1 object level authorization | every id in a request is checked against the caller in the use case, and a record that is not theirs is 404. Postgres row-level security holds it a second time, as `tiger-security` says |
+| API2 authentication | as under Sign-in. Sign-in, sign-up and password reset have the tight limits of `tiger-security`, and answer 429 over them |
 | API3 object property level authorization | the types in `crates/api`, as under JSON |
-| API4 unrestricted resource consumption | a largest page, a largest body, a timeout on every outgoing call. In `app_core` it is set on each request with `.timeout(Duration::from_secs(10))`, because reqwest has no client-wide timeout in the browser |
+| API4 unrestricted resource consumption | a rate limit on every route, with the defaults of `tiger-security`: `tower_governor`, keyed by the user id when signed in and otherwise by the address nginx passes in `X-Real-IP`. A largest page, a largest body, a timeout on every outgoing call. In `app_core` it is set on each request with `.timeout(Duration::from_secs(10))`, because reqwest has no client-wide timeout in the browser |
 | API5 function level authorization | the backend checks the role for every endpoint. A hidden button is not a check |
 | API6 sensitive business flows | a flow that can be abused at volume, such as sign-up or checkout, gets a limit per caller. The number is asked |
 | API7 server-side request forgery | the backend never fetches a URL a user gave, unless its host is on a list in the settings |
@@ -411,6 +411,7 @@ server {
 
   location /api/ {
     proxy_pass ${BACKEND_ADDRESS};
+    proxy_set_header X-Real-IP $remote_addr;
     proxy_connect_timeout 5s;
     error_page 502 504 = @backend_down;
   }
@@ -439,6 +440,7 @@ server {
 - The two cross-origin headers are only on `/app/`. They let the app's Rust run on several threads in the browser. The public pages stay free to embed videos and images from elsewhere.
 - nginx drops the headers of `server` in a `location` that sets its own, so `/app/` repeats them.
 - The browser reaches the backend only through `/api/` on the same address, so there is no CORS.
+- nginx passes the caller's address in `X-Real-IP`. The backend trusts that header for its rate limit only because nothing but nginx can reach it.
 
 For every image:
 
@@ -489,26 +491,39 @@ services:
       dockerfile: docker/backend.Dockerfile
     command: ["migrate"]
     environment:
-      DATABASE_URL: postgresql://app:${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}@db:5432/app
+      DATABASE_URL: postgresql://owner:${DATABASE_OWNER_PASSWORD:?set DATABASE_OWNER_PASSWORD in .env}@db:5432/app
     depends_on:
       db:
         condition: service_healthy
   db:
     image: postgres:17.2
     environment:
-      POSTGRES_USER: app
+      POSTGRES_USER: owner
       POSTGRES_DB: app
-      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${DATABASE_OWNER_PASSWORD:?set DATABASE_OWNER_PASSWORD in .env}
+      APP_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
     volumes:
       - db-data:/var/lib/postgresql/data
+      - ./docker/db-init.sh:/docker-entrypoint-initdb.d/db-init.sh:ro
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "app"]
+      test: ["CMD", "pg_isready", "-U", "owner"]
       interval: 5s
       retries: 10
 volumes:
   db-data:
 ```
 
+`docker/db-init.sh`, which Postgres runs once, when its volume is new:
+
+```sh
+#!/bin/sh
+set -e
+psql -v ON_ERROR_STOP=1 -v app_password="$APP_PASSWORD" --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'SQL'
+CREATE ROLE app LOGIN PASSWORD :'app_password' NOSUPERUSER NOBYPASSRLS;
+SQL
+```
+
+- Two database roles. `owner` runs the migrations and owns every table. The backend connects as `app`, which owns nothing, so the row-level security of `tiger-security` holds for it, and it can never edit the audit trail. Each migration grants `app` only what it needs on each table it creates. In production, Terraform creates both roles, with their passwords from the secret store.
 - Compose is for running on your own machine, and for the end-to-end tests. It never deploys anything.
 - Production runs the same two images, pushed to a registry. The platform and the managed database are created with Terraform (`tiger-terraform`). Its secrets come from the secret store, and `migrate` runs there as a one-off job before a new backend version starts. The `db` service and the `.env` file exist only on your machine.
 - The file is `compose.yaml`, with no `version:` line.
@@ -583,6 +598,8 @@ The rows use port 8080. When `.env` sets `WEB_PORT`, every command that reaches 
 | `proxy_pass http://backend:8000` written into the image | `${BACKEND_ADDRESS}`, filled in from the settings when nginx starts |
 | hand-written HTML for the title, Open Graph or JSON-LD | the theme writes them from the front matter |
 | a container that runs as root | a user that is not root |
+| the backend connected as the database's owner or superuser | the role `app`, which owns nothing |
+| a table of users' rows with no policy | row-level security in the migration that creates it |
 | `ENV API_KEY=...`, `ARG PASSWORD` | the value at run time, from the environment |
 | migrations in the start command | the `migrate` subcommand, in its own one-off service |
 | `depends_on: [db]` | a health check and `condition: service_healthy` |

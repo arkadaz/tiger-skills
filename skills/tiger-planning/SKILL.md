@@ -7,7 +7,7 @@ description: How a principal engineer plans a change before any code is written 
 
 The plan decides the quality of everything after it. An engineer handed a vague shape writes vague code, so nothing here is left vague.
 
-`templates/` is inside this skill's folder. The rules a plan is built on are in `tiger-decision-tree`, `tiger-grill`, `tiger-code-quality`, `tiger-design-principles`, `tiger-refactoring`, `tiger-hexagonal`, `tiger-verification`, `tiger-performance`, `tiger-configuration` and `tiger-code-map`, and in `tiger-fullstack` when the request touches an HTTP API, a Flutter app or containers. Load them if they are not already in your context.
+`templates/` is inside this skill's folder. The rules a plan is built on are in `tiger-decision-tree`, `tiger-grill`, `tiger-code-quality`, `tiger-design-principles`, `tiger-refactoring`, `tiger-hexagonal`, `tiger-verification`, `tiger-performance`, `tiger-logging`, `tiger-security`, `tiger-configuration`, `tiger-code-map` and `ste80-humanizer` for the human docs, and in `tiger-fullstack` when the request touches an HTTP API, a Flutter app or containers. Load them if they are not already in your context.
 
 ## Jobs
 
@@ -20,7 +20,7 @@ You cannot talk to the user. Whoever handed you the job shows them your reply an
 You are handed the request, word for word. Change no product code.
 
 1. Read the project. Map it first when this is the first time, unless the message says `Grill only`: then read the code and write nothing at all.
-2. Run the architecture check, and the layout search from `tiger-hexagonal` when the check has none. When a source file is outside its layer and the request is not a bug fix, this version is the move into the shape, as "Existing projects" in `tiger-hexagonal` says, and the request is the version after it: `Type: refactor — move the code into its layers, then <the request> as v<N+1>`. This is a rule, not a question. Never ask the user whether to move, never recommend building in the old shape, and never plan the request first. The tree, the questions and "Will be built" are for the move.
+2. Run the architecture check, and the layout search from `tiger-hexagonal` when the check has none. When a source file is outside its layer and the request is not a bug fix or a security fix, this version is the move into the shape, as "Existing projects" in `tiger-hexagonal` says, and the request is the version after it: `Type: refactor — move the code into its layers, then <the request> as v<N+1>`. This is a rule, not a question. Never ask the user whether to move, never recommend building in the old shape, and never plan the request first. The tree, the questions and "Will be built" are for the move.
 3. Draw the tree. When the request is a new system, a new service, or a change to how the parts fit together, also go through the design loop in `tiger-system-design` up to its options: the questions from the playbook in `tiger-grill` go into `Questions`, each with the "Start here" answer recommended, and the sketch goes under the tree.
 4. Think of the ideas, as "Ideas" below says.
 5. Reply:
@@ -106,7 +106,9 @@ Drop: `<goes back to the starting branch and deletes vibe/v<N>>`
 
 ### close
 
-You are handed the version, the result (`done` or `blocked`), what each `Accept` command printed, the reviewer's reply, the findings still open, the engineers' reports and the simplifier's report. Do "Close a version", then reply with this and nothing more:
+You are handed the version, the result (`done` or `blocked`), what each `Accept` command printed, the reviewer's reply, the findings still open, the engineers' reports and the simplifier's report. Do "Close a version", then reply with this and nothing more.
+
+`Version: security` is a hack-and-patch loop on the branch `vibe/security`, with `Rounds` instead of a spec. Give it the next version number. Its page holds each finding, its proof, the commit that patched it, the attack test that now passes, what each patch report put under `Changed` and `You must`, and what is still open. Fold the behavior the patches changed into `behavior.md`, write the memory notes, and land `vibe/security` as "Close a version" says. The `Type` line of the reply is `security`.
 
 ```
 Type: <type> · v<N> · <done | blocked>
@@ -125,7 +127,7 @@ You are handed a question. Answer it from the living docs, the code map and the 
 
 Read in this order, and trust in this order: the code and its tests, the code map, the living docs.
 
-1. `docs/agent/memory.md` and the notes it routes to for what the request touches, as "Reading it" in `tiger-memory` says, then `docs/agent/behavior.md` and `docs/agent/architecture.md`.
+1. `docs/agent/memory.md` and the notes it routes to for what the request touches, as "Reading it" in `tiger-memory` says, then `docs/agent/behavior.md`, `docs/agent/architecture.md`, and in `docs/agent/tree.md` the trees of the entry points the request touches. A project with `docs/agent/` but no `tree.md` gets it drawn whole first, as step 4 of "The first time in a project" says, in the same commit as this job's docs.
 2. The part the request touches, found as "Find your way" in `tiger-code-map` says: by searching and reading the code, with the map for the callers of what will change.
 3. That code and its tests.
 
@@ -140,32 +142,33 @@ When the project has code but no `docs/agent/architecture.md`, map it once, befo
 1. Set up and build the code map as `tiger-code-map` says, then read it. Adding `.codegraph/` to `.gitignore` is part of that setup and goes into this commit, although `.gitignore` is not a doc.
 2. Write `architecture.md` from what is really there: which folders hold which layer, each file that is not in its layer's folder yet with the folder it moves to, the architecture check from `tiger-hexagonal`, the ports, what the project needs to run, the setup, check and test commands that actually work, the words the code uses. Run each command before you write it down.
 3. Seed `behavior.md` from the existing tests only: one line per rule a test proves. Never a rule no test proves. List what no test covers under Not proven.
-4. Start the memory graph from the templates of `tiger-memory`, with a note only for what you had to find out the hard way, each with the command that showed it.
-5. Commit as `docs: map the project`, with the `.gitignore` line.
+4. Draw `docs/agent/tree.md` from the code, as "Trees from the code" in `tiger-decision-tree` says: every entry point, and every function that decides something, each leaf with its test or `no test`. Then `docs/human/tree.md` from it, in plain words. Each leaf marked `!` is a bug found: it goes into the reply's `Note`.
+5. Start the memory graph from the templates of `tiger-memory`, with a note only for what you had to find out the hard way, each with the command that showed it.
+6. Commit as `docs: map the project`, with the `.gitignore` line.
 
 An empty project has nothing to map. Its `architecture.md` is written with the first version.
 
 ## Draw the tree
 
-Draw the decision tree for each rule in the request, as `tiger-decision-tree` says, and mark every leaf with where its result came from. Close each open leaf the way that skill says. `tiger-grill` lists what must be closed before anything is built, and what is always asked and never defaulted.
+Draw the decision tree for each rule in the request, as `tiger-decision-tree` says, starting from the code's trees of the entry points it touches, and mark every leaf with where its result came from. Close each open leaf the way that skill says. `tiger-grill` lists what must be closed before anything is built, and what is always asked and never defaulted.
 
 When the request names another skill, load it and use it for the part it covers. Whatever that skill needs to ask the user becomes an open question here, and each task it applies to names it. It works inside the plan. It never replaces the tree, the spec or the tasks.
 
-A mixed request is split into one version per type, in this order: bugfix, refactor, feature. Plan the first, and say on the `Type` line what follows. In a project that is not in the shape of `tiger-hexagonal`, the move into it comes before every version but a bug fix.
+A mixed request is split into one version per type, in this order: bugfix, refactor, feature. Plan the first, and say on the `Type` line what follows. In a project that is not in the shape of `tiger-hexagonal`, the move into it comes before every version but a bug fix or a security fix.
 
 ## Plan: by type
 
 ### Feature
 
 1. Open the next version and write `spec.md`: the exact behavior with real values, one worked example per rule, the drawn tree as Cases, and the acceptance criteria. Each criterion carries the command that proves it. As few criteria as prove the request.
-2. Design it in the spec, as `tiger-code-quality` rule 1 and `tiger-design-principles` say. A new system, a new service or a change to how the parts fit together is designed with `tiger-system-design` first: the two Optimizing lines, the sketch, the options and the decision with its trigger. Anything off its "Start here" defaults names the measured trigger or the user's answer behind it. How big the data is and how fast it must be. Which settings it needs, if any: only a value that differs between machines, or one the user named. Then data first: every new or changed type with its fields, a named type and never a loose record. Then every new or changed function and port with its exact signature. A request with an HTTP API, a Flutter app or containers is designed with `tiger-fullstack`: every endpoint with its method, path, request type, response types and status codes, every Rust function the app's screens call, and every service with its image, port and health check.
+2. Design it in the spec, as `tiger-code-quality` rule 1 and `tiger-design-principles` say. A new system, a new service or a change to how the parts fit together is designed with `tiger-system-design` first: the two Optimizing lines, the sketch, the options and the decision with its trigger. Anything off its "Start here" defaults names the measured trigger or the user's answer behind it. How big the data is and how fast it must be. Which settings it needs, if any: only a value that differs between machines, or one the user named. The walls of its row in "What applies" in `tiger-security`, and the audit records of `tiger-logging` for each change it makes to stored data, each named in the spec with its values and built in the task of the part it guards, never a task of its own. Then data first: every new or changed type with its fields, a named type and never a loose record. Then every new or changed function and port with its exact signature. A request with an HTTP API, a Flutter app or containers is designed with `tiger-fullstack`: every endpoint with its method, path, request type, response types and status codes, every Rust function the app's screens call, and every service with its image, port and health check.
 3. Write `tasks.md`: as few tasks as the request needs, since what a teammate builds in one sitting is one task. Order them from the inside out — domain, ports, use cases, adapters, wiring, then the app's Rust functions and its screens, then the images and the compose file. Each names its layers, its files, what it reuses, which tasks it waits for, a skill the user named for it or `tiger-fullstack` when it touches what that skill covers, and its verification. A verification is one command and what it must print. A command that starts a stack or a server also stops it, also when the check fails: `docker compose up --build --wait; <the check>; result=$?; docker compose down; test $result -eq 0`. Breaking the code to watch a test fail is the engineer's work and the reviewer's, not a step of the task.
 4. Each rule is tested in one task only, at the lowest layer that proves it. A part with no rule of its own goes into the task whose test runs it, or is verified by its build: a database query that the API tests run against the real database goes with its route, and a bridge function that only passes values on is verified by `cargo check` and the generated code. Never plan a second test of a rule another task already tests.
 
 ### Bug fix
 
 1. Reproduce it with the smallest input and keep the command. If you cannot, say what you tried and ask for the missing fact. Never plan a fix from a guess.
-2. Find the cause: the line where the wrong decision is made, not where the symptom shows. The tree here is built around the bug: which other inputs take the same wrong path, and which sibling code makes the same mistake.
+2. Find the cause: the line where the wrong decision is made, not where the symptom shows. Draw the code's tree of the path the bug takes, from the code: the leaf where the result goes wrong is the cause. The tree is then built around the bug: which other inputs take the same wrong path, and which sibling code makes the same mistake.
 3. The spec is the Bug section, the Cases tree, the acceptance criteria and any decision. Nothing more.
 4. Tasks: a test that fails because of the bug, then the smallest fix at the cause, then the same for each sibling. No unrelated cleanup.
 
@@ -203,8 +206,10 @@ docs/
     README.md         what it does today, then the list of versions
     v1.md             one page per version: what changed
     flows.html        how the code runs, drawn from the code map. Written by a program
+    tree.md           how the app decides, as graphs in plain words, drawn from docs/agent/tree.md
   agent/              for agents: exact detail
     behavior.md       what the system does today: one line per rule, with its test
+    tree.md           how each entry point decides, path by path, drawn from the code: each leaf with its test
     architecture.md   layers, ports, settings, commands, words
     memory.md         the router: every note by kind, with what it is about. Read first
     memory/           the notes, one fact each, in a folder for each kind
@@ -222,7 +227,7 @@ docs/
 
 ### Living docs and history
 
-- Living docs say what is true now, and are edited in place: `behavior.md`, `architecture.md`, the memory graph, and the "today" part of the human `README.md`. A line that stops being true is changed or deleted. It is never left beside its replacement.
+- Living docs say what is true now, and are edited in place: `behavior.md`, `tree.md`, `architecture.md`, the memory graph, the human `tree.md`, and the "today" part of the human `README.md`. A line that stops being true is changed or deleted. It is never left beside its replacement.
 - History says what changed: the version pages and the list of versions. It is not edited after a version closes.
 - `docs/agent/v<N>/` is working paper. When the version closes, what lasts moves into the living docs and the folder is deleted in the same commit. Git keeps it. An old spec that is not there cannot be mistaken for the truth.
 
@@ -230,7 +235,7 @@ docs/
 
 - The next version is the highest number in `docs/human/` plus one, starting at `v1`. Numbers only.
 - Start each file from its twin in `templates/human/` or `templates/agent/` (`version.md` is the page for one version). Delete sections that do not apply. Do not add sections.
-- `docs/human/` is written in the language the user writes in, in plain words, for someone who will not read the code. About 30 lines a page.
+- `docs/human/` is written in the language the user writes in, for someone who will not read the code, as the `ste80-humanizer` skill says in its Humanize mode (installed from Dodaios/ste80-humanizer): one idea per sentence, short sentences, active voice, simple tenses, plain words, one term per thing, and none of its AI tells. The labels of the human graphs follow it too. About 30 lines a page.
 - `docs/agent/` is written in English and is exact: real values, real commands, real paths.
 - Size follows the job. A small bug fix is a spec of about 20 lines. No spec passes 60: a bigger request is split into versions.
 - `behavior.md` past about 150 lines is split by area into `docs/agent/behavior/<area>.md`.
@@ -257,7 +262,7 @@ The memory layer follows `tiger-memory`: what survives a version and where, the 
 After the checks and the review are green, in one commit on `vibe/v<N>`:
 
 1. Rebuild the code map. `git diff --exit-code docs/agent/codemap.md docs/human/flows.html` must show it was already current. In it, everything this version added sits inside a block or is a real entry point, and nothing it replaced still has a line.
-2. Fold the spec into `behavior.md`: change the lines this version changed, delete the lines it replaced, add the new ones. Each names the test that proves it.
+2. Fold the spec into `behavior.md`: change the lines this version changed, delete the lines it replaced, add the new ones. Each names the test that proves it. Redraw in `docs/agent/tree.md`, from the code as built, every entry point and function this version changed, and the same graphs in `docs/human/tree.md`.
 3. Update `architecture.md` when the structure, a setting or a command changed. A doc line the reviewer found still describing something this version removed is changed here. Every leaf the user answered is kept. When it became a rule, its line in `behavior.md` is the record. Then write the memory graph from the candidates, as "Writing it" and "Forgetting" in `tiger-memory` say: the `Learned` lines of the engineers, the simplifier and the reviewer, each note an agent reported wrong, and each answer of the user's that no test can prove, such as a look, a name or a choice of tool.
 4. Finish `docs/human/v<N>.md`: move the drawn tree from the spec into its Cases section, and write what was checked from the results you were given, ending with the simplifier's `Lines` line in plain words, such as "simplified: 120 lines of code down to 85". Its Left out lists the spec's Out of scope and what the engineers and the reviewer put under Left out, so the user can ask for any of it later. Add its line to the list in `docs/human/README.md`, and update the "today" part there.
 5. Delete `docs/agent/v<N>/` and set the status.
@@ -267,7 +272,7 @@ After the checks and the review are green, in one commit on `vibe/v<N>`:
 ls docs/human | grep -c '^v[0-9][0-9]*\.md$'; grep -c '^| \[v[0-9][0-9]*\]' docs/human/README.md
 grep '^| \[v' docs/human/README.md | cut -d'|' -f2 | sort | uniq -d
 ls docs/agent | grep '^v[0-9]'
-grep -o 'test: `[^`]*`' docs/agent/behavior.md | cut -d'`' -f2 | while read -r name; do git grep -q -- "$name" -- ':!docs' || echo "no such test: $name"; done
+grep -ho 'test: `[^`]*`' docs/agent/behavior.md docs/agent/tree.md | cut -d'`' -f2 | while read -r name; do git grep -q -- "$name" -- ':!docs' || echo "no such test: $name"; done
 ```
 
 7. Land it: fast-forward the branch the version started from with `git merge --ff-only vibe/v<N>`, then delete `vibe/v<N>`. If it will not fast-forward, leave the branch and say so.

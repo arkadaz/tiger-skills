@@ -132,6 +132,7 @@ Do not think up edge cases while writing tests. They were derived before the spe
 
 - Every leaf of that tree is a row of one table-driven test. No leaf is skipped, and no row is added that the tree does not have.
 - A case you find while building that the tree lacks is a gap. Report it. Do not decide it yourself.
+- The code's trees of the functions you change, in `docs/agent/tree.md`, mark each path no test runs as `no test`. Each one your task touches gets its row.
 
 ## Inputs that can tell right from wrong
 
