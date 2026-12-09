@@ -3,7 +3,7 @@
 Coding with an AI agent, through two commands that work the same way and differ only in who does the work.
 
 - **`/vibe`**: you say what you want, and agents do it. A planner reads the project, draws every case as a tree, asks you what is still open and offers ideas you can pick. Engineer agents build it the way a principal engineer does, a simplifier makes the code easier to read, smaller and faster, a separate reviewer checks it, and the change is written down.
-- **`/manual`**: you build it yourself, with your session as copilot and teacher. Same skills, same order, but every stage and every few lines of code are shown and explained first, and nothing happens without your yes.
+- **`/manual`**: you build it yourself, with your session as copilot and teacher. Same skills, same order, but every stage is shown first, the code comes a few lines at a time with each line explained, and nothing happens without your yes.
 
 Both build what you asked for and nothing more, and both ask you before they guess.
 
@@ -79,9 +79,9 @@ In Claude Code the command's full name is `/tiger-skills:vibe`, and `/vibe` find
 
 `/vibe` hands the job to the agents. `/manual` does the same job with you at the center and your session as the copilot. It uses the same skills in the same order: it draws the cases, asks you the playbook questions and offers ideas, shows the design, shows every file that will change and how, with a graph of where it sits, lists the steps, builds test-first, runs the checks, looks for what can be cut, offers an independent review, and records it in the docs. Every stage is explained in plain words and waits for your say.
 
-The code is written one small piece at a time. Your session shows the exact code, where it goes and why, and waits. You say write it, change it, explain more, skip, or "I'll write it", and only then does anything happen. After each piece it runs the tests and shows the result. A piece is a few lines by default. Say "line by line" to go one line at a time, or "bigger steps" for a whole function with its test. Nothing is written, installed or committed without your yes.
+The code is written one small piece at a time, such as one test or one function. Your session shows the whole piece where it goes, then explains it line by line before it is written. A line that does the work gets the full explanation: what it does, every word and symbol in it, what it does to a real value from your cases, why it is there, and the other way it could be written and why not. A plain line, such as an import, gets one short line. Then it waits. You say write it, change it, explain more, skip, or "I'll write it", and only then does anything happen. After each piece it runs the tests and shows the result. Say "line by line" to go one line per yes, or "bigger steps" for a whole function with its test. Nothing is written, installed or committed without your yes.
 
-It also teaches as it goes, so you learn how, not just get the code. Each stage opens with why it exists. Each piece comes with the idea behind it, such as test first or a rule kept apart from the database, and the other way it could be written and why not. Now and then it offers you the next small piece to write yourself, with a hint, then reads it and explains. Say "less explaining" or "teach me more" to change the depth. It ends with what you learned, one line per idea, with the file where you can see it.
+It also teaches as it goes, so you learn how, not just get the code. Each stage opens with why it exists. Each line comes with the idea behind it, such as test first or a rule kept apart from the database. Now and then it offers you the next small piece to write yourself, with a hint, then reads it and explains. Say "less explaining" or "teach me more" to change the depth. It ends with what you learned, one line per idea, with the file where you can see it.
 
 ### What happens
 
@@ -238,7 +238,7 @@ The skills are how a principal engineer works, in any language:
 | Skill | What it decides |
 |---|---|
 | `vibe` | the entry point: classifies the request and conducts the agents in a fixed order |
-| `manual` | the other entry point: the same skills and order as `vibe`, with you at the center. Every stage is explained and waits for your say, the code is written one small step at a time, and each step teaches the idea behind it
+| `manual` | the other entry point: the same skills and order as `vibe`, with you at the center. Every stage is explained and waits for your say, and the code is written one small piece at a time, each piece explained line by line before it is written
 | `tiger-planning` | the plan: reading the project, the spec, the tasks, and docs that stay true |
 | `tiger-memory` | the memory layer: what survives a version and what outranks what, the graph of notes with their sources and links, reading it, admitting a lesson at close, superseding and forgetting |
 | `tiger-decision-tree` | finding every case before anything is built, and drawing it as a tree you can inspect. An open leaf is a question to you. And drawing the code as it is: a tree for every function that decides something, with every hidden branch, assembled into Mermaid graphs of the whole app: the big picture first, then each entry point and function. Two versions: `docs/agent/tree.md`, exact, and `docs/human/tree.md`, in plain words so a developer can see how the system decides. Each leaf names its test, `no test`, or the logic bug it shows: a missing check, a race, two answers for one case |

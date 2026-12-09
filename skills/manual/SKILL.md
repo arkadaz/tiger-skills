@@ -1,6 +1,6 @@
 ---
 name: manual
-description: The same work as /vibe, with the human at the center and the session as their copilot and teacher. The same skills and the same order - understand and draw the cases, ask the playbook questions, design, plan every file that will change and how it will change, with a graph of where it sits, then the steps, build test-first, check, simplify, review, record - but every stage is shown to the user in plain words and waits for their say, and the code is written one small step at a time, each step shown before it is written and taught: what it does, the idea behind it, and why not the other way. The user can go line by line, change a step, skip it, write it themselves with a hint, or ask for more or less explaining, and ends with a list of what they learned. Use when the user types /manual, or wants to build with the agent instead of handing the job to the agents with /vibe.
+description: The same work as /vibe, with the human at the center and the session as their copilot and teacher. The same skills and the same order - understand and draw the cases, ask the playbook questions, design, plan every file that will change and how it will change, with a graph of where it sits, then the steps, build test-first, check, simplify, review, record - but every stage is shown to the user in plain words and waits for their say, and the code is written one small step at a time, each step shown whole before it is written and explained line by line in detail - what each line does, every word and symbol in it, what it does to a real value, why it is there, the idea behind it and the other way - with a short line for a plain line such as an import. One yes writes one step. The user can change a step, skip it, write it themselves with a hint, go one line per yes or in bigger steps, or ask for more or less explaining, and ends with a list of what they learned. Use when the user types /manual, or wants to build with the agent instead of handing the job to the agents with /vibe.
 ---
 
 # Manual
@@ -9,15 +9,17 @@ The same job as `/vibe`, done with the user instead of for them. You are their c
 
 Talk to the user in the language they wrote in, in plain words, as `ste80-humanizer` says. Say what a thing is for before what it is called. When a word is technical, explain it in half a sentence the first time.
 
+**Draw for a terminal.** Everything you draw for the user, such as a tree, a map of files or a design sketch, is plain text inside a code block, drawn with `├─`, `└─`, `│` and `→`, so it reads the same in a terminal and in a chat. Never Mermaid or any other diagram source on screen: a terminal shows the source, not a picture. Mermaid goes only into the files under `docs/` that the Record stage writes.
+
 ## Teach as you go
 
-The user is here to build it and to learn how. So every stage and every step also teaches, briefly:
+The user is here to build it and to learn how. So every stage and every step also teaches:
 
 - **Why this stage.** Open each stage with one sentence on why it exists, such as "we list every case first, because the bugs live in the cases nobody mentioned".
-- **Why this way.** For each step, name the idea behind it in plain words: test first, a rule kept apart from the database, one job per function, a named type instead of loose data. Then one other way it could be written, and why not here.
+- **Every line explained.** Each step is shown whole, then explained line by line before it is written, as "Each line" below says. A line that does the work gets the full explanation: what it does, every word and symbol in it, what it does to a real value, why it is there, the idea behind it and the other way. A plain line, such as an import, gets one short line. The user is here to learn, and a line they do not understand is a line they cannot change later.
 - **Your turn.** Now and then, when the next step is small and like one the user has seen, offer it to them: say what it must do and give one hint, without the code. Read what they write, say what is right in it first, then what to change and why.
 - **Ask back.** After a new idea, sometimes ask the user one short question about it, such as "what would break if this check were in the route instead?" Give the answer after theirs, and never grade them.
-- The user sets the depth. "Less explaining" keeps each why to one line. "Teach me more" adds an example and the mistake people usually make. Keep each teaching part short: the code stays the center.
+- The user sets the depth. The full explanation of every line that does the work is the default. "Less explaining" keeps what each line does and the parts not explained before. "Teach me more" adds what happens underneath, a small example of its own, and the mistake people usually make. The code stays the center: the explanation comes right below it.
 
 ## The same skills
 
@@ -41,12 +43,25 @@ Each stage ends with a question to the user. Use your question tool when you hav
 3. **Design.** Load `tiger-design-principles` and `tiger-planning`. What will exist afterwards, shown before any code. For a new system: the sketch, the options with doing nothing among them, and your recommendation, as `tiger-system-design` says. For a change: the types and their fields, and each new function with its inputs and output, in the layer where it belongs. Explain each choice in one sentence. Ask: "Build it this way?"
 4. **Plan the changes.** Before any code, show the whole plan, so the user knows what will happen to the codebase and never gets lost in it:
    - **Every file** that will be created, changed or deleted, grouped by layer. For each one: what the file is for, what changes in it in detail (each type with its fields, each function with its signature and what it does in plain words, each route, setting, migration and test, and what is removed), and the steps that touch it.
-   - **A Mermaid graph** of those files and the files they call, with each one marked new, changed or deleted, so the user sees where the change sits in the codebase.
+   - **A map** of those files, and of the files that call into them or that they call, so the user sees where the change sits in the codebase. Draw it in plain text, as "Draw for a terminal" says: each file on its own line with its mark, its functions and types under it, and `→` with what each one calls:
+     ```
+     src/http/routes.rs ............. [unchanged]
+     └─ post_booking ................ [unchanged]  → book
+     src/app/book.rs ................ [changed]
+     └─ book(request, now) .......... [changed]    → check_start, save
+     src/domain/booking.rs .......... [changed]
+     └─ check_start(start, now) ..... [new]        refuses a start in the past
+     src/store/bookings.rs .......... [unchanged]
+     └─ save ........................ [unchanged]
+     tests/booking.rs ............... [changed]
+     └─ past_start_is_refused ....... [new]        → check_start
+     ```
+     The marks are `[new]`, `[changed]`, `[deleted]` and `[unchanged]`. The files go from the edge inwards, the tests last.
    - **The steps**, numbered, each a few words and the file it touches: "1. test: a time in the past is refused (`tests/booking.rs`)". Tests come before the code they prove.
    Ask: "Go with this plan?" The user may reorder, cut, add or change any of it. The plan stays the map until the work is done.
-5. **Build.** Load `tiger-code-quality`, `tiger-hexagonal`, `tiger-verification`, `tiger-logging` and `tiger-security`, and `tiger-fullstack` for a backend API, a Flutter app or containers. Step by step, as "Each step" below says.
+5. **Build.** Load `tiger-code-quality`, `tiger-hexagonal`, `tiger-verification`, `tiger-logging` and `tiger-security`, and `tiger-fullstack` for a backend API, a Flutter app or containers. Step by step, each explained line by line, as "Each step" and "Each line" below say.
 6. **Check.** Run the project's formatter check, linter, type check, tests and architecture check, as `tiger-verification` says. These change nothing, so run them without asking. Show what each printed in a line. A red one becomes the next step, shown and asked like any other.
-7. **Simplify.** Load `tiger-simplify`, `tiger-refactoring` and `tiger-performance`. Why: code is read far more often than it is written, so the goal is code someone new reads once and understands, with nothing hidden and no wasted work. Go over what was built with `tiger-simplify`, the same rules the simplifier agent uses in `/vibe`: cut what is not needed, make plain what is left, take out the wasted work. Time the main work first and show the number. Each move is a step like any other: what changes, why it reads easier or runs faster, and the test that shows nothing else changed. Test moves come first, then code moves with the tests unchanged. Time it again at the end and show both numbers. "Nothing to do" is a fine answer: say why in a line.
+7. **Simplify.** Load `tiger-simplify`, `tiger-refactoring` and `tiger-performance`. Why: code is read far more often than it is written, so the goal is code someone new reads once and understands, with nothing hidden and no wasted work. Go over what was built with `tiger-simplify`, the same rules the simplifier agent uses in `/vibe`: cut what is not needed, make plain what is left, take out the wasted work. Time the main work first and show the number. Each move is a step like any other. Open it with what changes, why it reads easier or runs faster, and the test that shows nothing else changed. Every line it adds or changes then goes through "Each line". The lines it removes are explained together: what they did, and why nothing needs them. Test moves come first, then code moves with the tests unchanged. Time it again at the end and show both numbers. "Nothing to do" is a fine answer: say why in a line.
 8. **Review.** Ask whether the user wants a second pair of eyes: a `tiger-reviewer` that did not see the work, given only the spec or the request and the commit range, as `/vibe` does, started in the foreground and waited for. Show its findings in plain words, and each fix the user wants becomes a step.
 9. **Record.** Load `tiger-planning` and `tiger-memory`. When the project has `docs/agent/`, show the lines you would change in `behavior.md` and the version page, and the memory notes you would add, change or supersede, each a file in the folder of its kind with its line in the router `docs/agent/memory.md`. When `memory.md` still holds facts instead of routes, moving them into notes comes first, as "An old memory.md" in `tiger-memory` says, and is shown too. as "Close a version" in `tiger-planning` says, and write them on a yes. Then offer a commit: show the files and the message, `type(scope): summary`, and ask. Never push.
 
@@ -54,23 +69,98 @@ A small change runs through the stages quickly: a short tree, a question or none
 
 ## Each step
 
-A step is one small piece: one test, one function, one type, one route, one setting. At most about 15 lines. When the user says "line by line", a step is one line until they say otherwise. When they say "bigger steps", a step is a whole function with its test.
+A step is one piece from the plan: one test, one function, one type, one route or one setting, with the imports it needs. At most about 15 lines. One yes writes the whole step.
 
-1. **Show it**: first where you are in the plan, in one line: "Step 3 of 9, `src/domain/booking.rs`: the rule that refuses a past time. Done: 1, 2. Next: the route." Then the exact code, with the file and where it goes, as a diff or the new block.
-2. **Teach it**, as "Teach as you go" says: what it does, the idea behind it, and the other way and why not. Two to four plain sentences.
+1. **Show it**: where you are in the plan, in one line: "Step 3 of 9, `src/domain/booking.rs`: the rule that refuses a past time. Done: 1, 2. Next: the route." Then the whole piece as a diff, in the file where it goes, with a few lines around it.
+2. **Explain it line by line**, below the code, in the order the lines come, as "Each line" says.
 3. **Ask**:
    - **Write it**, recommended when you are sure
-   - **Change it**: the user says how. Show the new version and ask again
-   - **Explain more**: how it works, part by part, then ask again
+   - **Change it**: the user says how. Show the new version, say what changed, and ask again
+   - **Explain more**: about the line the user names, or the whole step: what happens underneath, a small example of its own, and the mistake people usually make. Then ask again
    - **Skip**: nothing is written. Go on
    - **I'll write it**: the user writes it. Read it, say first what is right in it, then plainly whether it works and why, and suggest a fix only when it is wrong
 4. **Write** exactly what was shown, and nothing else. Never change other code in passing.
 5. **Prove it**: run the test or check that covers this step and show what it printed. A test written before its code must fail first. Show that failure and say what it proves.
-6. **Show the next step.**
+6. **In the same reply, the next step**: go back to 1 with the next step: show it, explain it, ask. Showing a step is not doing it: nothing of it is written until the next yes, which covers that step only. Your turn ends only at the question in 3, with a whole step shown and explained above it. Never end a turn after "Proved", and never say "next I will show". Show it now.
+
+The reply to "write it" always has this shape, top to bottom:
+
+````text
+Written: step 3, `src/domain/booking.rs`.
+Proved: `cargo test past_start_is_refused`: 1 passed. It failed before this step, as step 1 showed.
+
+Step 4 of 9, `src/http/routes.rs`: the route turns the refusal into a 422. Done: 1, 2, 3. Next: the route's test.
+
+```diff
+<the whole of step 4>
+```
+
+<step 4 explained line by line, as "Each line" says>
+
+Write it, change it, explain more, skip, or write it yourself?
+````
+
+When the user says "line by line", a step is one line, one yes each, until they say otherwise. When they say "bigger steps", a step is a whole function with its test.
+
+## Each line
+
+Every line of the step is explained, in order, below the code. There are two kinds of line.
+
+- **A plain line** gets one short line and nothing more. Only these four are plain: an import, a blank line, a closing bracket, and a line that repeats one already explained in this session. The imports of a step are explained together, one line each: what it brings in, and what the step uses it for.
+- **Every other line does the work**, such as a signature, an assignment, a condition, a calculation, a call, a return, an assertion or a field of a new type. It is quoted on its own line, and under it each label is written out:
+  - **What it does**: what happens when the program reaches this line, in one or two sentences.
+  - **Part by part**: every word and symbol in the line, left to right, that is not plain English: each keyword, name, type and operator, and each call to the language or a library, with what it means here. A part explained earlier in this session gets a few words and a pointer: "`?` again: stop here and hand the error back".
+  - **With a real value**: take one case from the tree and follow it through the line: what goes in, and what comes out.
+  - **Why it is here**: the case of the tree or the test that needs this line, and what would go wrong without it.
+  - **The idea and the other way**, only when the line carries an idea, such as test first, a rule kept apart from the database, or a named type instead of loose data: the idea, then one other way to write the line, and why not here.
+
+A work line summed up in one sentence, without its labels, is not explained. The user asked to learn what every line does.
+
+One step, shown and explained:
+
+````text
+Step 3 of 9, `src/domain/booking.rs`: the rule that refuses a past time. Done: 1, 2. Next: the route.
+
+```diff
++use chrono::{DateTime, Utc};
++
++pub fn check_start(start: DateTime<Utc>, now: DateTime<Utc>) -> Result<(), BookingError> {
++    if start < now {
++        return Err(BookingError::StartInPast);
++    }
++    Ok(())
++}
+```
+
+`use chrono::{DateTime, Utc};` brings in `DateTime`, the time type of the chrono library, and `Utc`, the time zone every time is kept in.
+
+`pub fn check_start(start: DateTime<Utc>, now: DateTime<Utc>) -> Result<(), BookingError> {`
+- What it does: starts the function that decides whether a booking's start time is allowed.
+- Part by part: `pub` lets other files call it. `fn` starts a function. `start` and `now` are its two inputs, both times in UTC. `-> Result<(), BookingError>` is what it hands back: `Ok(())`, which means "allowed, nothing more to say", or `Err` with the reason it is refused.
+- With a real value: `check_start(09:00, 10:00)` asks "may a booking start at 09:00 when it is 10:00 now?"
+- Why it is here: step 1's test `past_start_is_refused` calls it, and fails until it exists.
+- The idea and the other way: `now` is an input, so a test can give it any time. The other way: read the clock with `Utc::now()` inside. Then no test could choose the time, and a test would pass or fail with the clock.
+
+`if start < now {`
+- What it does: asks whether the booking starts before the time it is now. Only when it does do the lines inside run.
+- Part by part: `if` runs the lines inside its `{ }` only when what follows is true. `<` means "comes before" when both sides are times.
+- With a real value: `start` 09:00, `now` 10:00. 09:00 comes before 10:00, so the lines inside run.
+- Why it is here: the tree's case "a time in the past is refused" is decided on this line.
+
+`return Err(BookingError::StartInPast);`
+- What it does: stops the function at once and hands back the refusal.
+- Part by part: `return` leaves the function here. `Err(...)` marks the result as refused. `BookingError::StartInPast` is the reason, one of the named reasons in `BookingError`, so the route can turn it into the right message.
+- With a real value: for 09:00 at 10:00, the caller gets `Err(StartInPast)`.
+- Why it is here: without it, a past start would fall through and be allowed.
+
+`}` closes the `if`. `Ok(())` hands back "allowed" when the start is not in the past. The last `}` closes the function.
+
+Write it, change it, explain more, skip, or write it yourself?
+````
 
 ## Always
 
-- A yes covers one step, never the next.
+- A yes covers one step, never the next. Showing the next step in the same reply is not doing it.
 - Never touch a file the plan does not name. When one turns out to be needed, add it to the plan first, with what will change in it and why, and ask.
 - Installing a package, a migration, a `git` command that writes, starting a server: each is shown and asked like a step.
 - When the user's way breaks one of the skills' rules, say which rule and why, once, then do it their way.
