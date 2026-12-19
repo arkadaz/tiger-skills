@@ -1,6 +1,6 @@
 ---
 name: tiger-grill
-description: Interview the user until a request is clear enough to build and test. A playbook of rounds for building anything - why and for whom, what the first version does, rules and cases, data, the outside world, qualities and limits, running it, and done - plus what else to ask for each kind of system - an app, public pages, an API, a command line tool, a job or pipeline, a feature that calls a language model, infrastructure, a change to an existing system. One question at a time, each with a recommended answer that builds the simplest thing that works. The questions are the open leaves of the decision tree and the open items of the playbook, found after reading the code, never guessed. Ends with exact rules, exact error cases and acceptance criteria the user confirmed. Use when a request is vague, large or risky, when the user says "grill me" or asks to clarify or think something through, and before building anything where a wrong guess is expensive.
+description: Interview the user until a request is clear enough to build and test. A playbook of rounds for building anything - why and for whom, what the first version does, rules and cases, data, the outside world, qualities and limits, running it, and done - plus what else to ask for each kind of system - an app, public pages, an API, a command line tool, a job or pipeline, a feature that calls a language model, a model that is trained, infrastructure, a change to an existing system. One question at a time, each with a recommended answer that builds the simplest thing that works. The questions are the open leaves of the decision tree and the open items of the playbook, found after reading the code, never guessed. Ends with exact rules, exact error cases and acceptance criteria the user confirmed. Use when a request is vague, large or risky, when the user says "grill me" or asks to clarify or think something through, and before building anything where a wrong guess is expensive.
 ---
 
 # Grill
@@ -116,7 +116,8 @@ Add these to the rounds above for the kind being built. A system can be several 
 | a command line tool or script | the input and the output, exactly; where it runs; run once or again and again |
 | a background job or a data pipeline | when it runs, how much one run handles, what happens when a run stops halfway, and whether running it twice is safe |
 | a feature that calls a language model | which model and provider; the cost of one call and the budget a month; how wrong an answer may be, and who sees it; a few real examples with the right answer, to judge it by; what data may be sent to the provider |
-| infrastructure | which cloud and region, which environments, and who applies a change |
+| a model that is trained | what data, how much and who may use it; the number that says it is good enough, and on which held-out data; how long one full run takes, on which machine, and what it may cost; what the program does when the model is wrong |
+| infrastructure | which cloud and region, which environments, and who applies a change; what already runs there, such as a cluster, Argo CD or Vault |
 | a change to an existing system | who and what depends on today's behavior, what must not change, and what happens to the data already stored |
 
 ## Always ask

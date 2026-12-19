@@ -30,6 +30,7 @@ A review needs a clear statement of what the change must do: the feature's accep
 | unit and use case tests | anything fails |
 | adapter tests | anything fails |
 | the journeys this change touches, and the smoke journeys | anything fails |
+| the small twin of each long run in the spec. Never the long run itself: whoever conducts the work runs it | anything fails, or a long run has no twin |
 | the runner's timing report | a run is over its time (see "What runs when" in `tiger-verification`) |
 | coverage of the changed lines, when the project has a coverage tool | a changed line that makes a decision is never run by a test |
 

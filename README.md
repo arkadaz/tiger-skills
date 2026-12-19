@@ -87,25 +87,58 @@ It also teaches as it goes, so you learn how, not just get the code. Each stage 
 
 You never pick a mode. It classifies the request and tells you in one line, such as `Type: bugfix — checkout total ignores the coupon`.
 
-Your session is only the conductor: it starts the agents, runs the commands they hand it, shows you what came back, and asks you. It writes no code and makes no plan, so it works the same on a small model as on a large one. For anything that changes behavior, the order is fixed:
+Your session is only the conductor: it starts the agents, runs the commands they hand it, shows you what came back, and asks you. It writes no code and makes no plan, so it works the same on a small model as on a large one.
 
-1. **Understand.** The planner reads the project: the living docs, the code map, then the code and tests the request touches. It draws a decision tree of the request: every condition, every answer it can have, every path. This is how it finds the cases you did not mention. You are shown the tree.
-2. **Ask.** You are asked about every leaf still marked open, one question at a time, each with the answer it recommends. Then you see the planner's ideas: features it thinks would help, each with who it helps and how much it adds. You pick any, several or none.
-3. **Plan.** The planner writes the spec, with the finished tree in it, and splits the work into tasks.
-4. **Confirm.** You see the finished tree and what "done" means, and it asks "Build this?". Nothing is built before you say yes.
-5. **Build.** One engineer per task, test first. Tasks that share no file are built at the same time.
-6. **Check.** After every task: its own check, the static checks, the tests. At the end: every acceptance command.
-7. **Simplify.** A simplifier that did not write the code makes it easy to read, smaller and faster, without changing what it does. The goal is code someone new reads once and understands. It cuts what is not needed: dead code, duplicates, a helper or layer that only passes things on, code the language already has, tests that prove the same case twice. It makes the rest plain: names in the words of the problem, flat steps, nothing clever, nothing hidden. It takes out wasted work, such as a list searched inside a loop, and times the program before and after. One move at a time, with the tests green after each, and every change listed in its report. Anything that turns red afterwards undoes the simplify; it is never fixed forwards.
-8. **Review.** A reviewer that did not write the code runs it, probes it, and proves every finding. Findings go back to an engineer once, and a second reviewer checks the fix.
-9. **Close.** The planner edits the living docs to match, adds a page for the version, and lands the branch.
+**A feature is built fast first, and finished after your OK.** Most of the waste in building software is polishing something that then has to change. So you see it working before it is polished:
+
+```
+1  UNDERSTAND   the planner reads the project and draws every case
+                ► you answer its questions, one at a time
+2  FAST         one engineer builds a simple version that works
+3  SHOW         it uses it like a real user and shows you pictures or output
+                ► you say "OK", or what to change, and it builds again
+4  GOOD         engineers add every case with its test, security, the audit trail
+5  SIMPLIFY     an agent that did not write the code makes it easy to read
+6  LONG TESTS   end to end, once, on the finished code
+7  REVIEW       a fresh agent tries to break it. What it proves is fixed
+8  TOUR         how it works, file by file, and where to change what.
+                The docs are updated and the branch lands
+```
+
+You are needed at the ►, and at step 4 when the planner finds something new that only you can decide.
+
+1. **Understand.** It reads the living docs, the code map, then the code and tests the request touches, and draws a decision tree of the request: every condition, every answer it can have, every path. Then you are asked everything that is still open, with a recommended answer each time, and shown its ideas to pick from. There is no limit on the questions. It ends with what it understood, for you to correct.
+2. **Fast.** The main path only, but real: in the right folders, with the data in the shape it will keep, and one test. What is left for later is listed.
+3. **Show.** You do not have to try anything. A screen is clicked through in a real browser, with a picture of each step. An API or a command shows what went in and what came out. Say what you want different, as often as you like.
+4. **Good.** The planner writes a short spec of what you accepted and splits what is missing into tasks. Tasks that share no file are built at the same time. After every task: its own check, the static checks, and every test that is fast.
+5. **Simplify.** The goal is code someone new reads once and understands. It cuts what is not needed: dead code, duplicates, a helper or layer that only passes things on, code the language already has, tests that prove the same case twice. It makes the rest plain, takes out wasted work, and times the program before and after. One move at a time, with the tests green after each. Anything that turns red afterwards undoes the simplify; it is never fixed forwards.
+6. **Long tests.** Every acceptance command, then what takes very long, such as training a model. Each very long test has a small copy that takes under a minute and runs after every task, so a crash shows early. Something red is fixed before the review.
+7. **Review.** A reviewer that did not write the code runs it, probes it, and proves every finding. Findings go back to an engineer once, the tests run again, and a second reviewer checks the fix.
+8. **Tour.** For example:
+
+```
+click "Pay"
+└─ src/http/checkout.rs         receives the code "SAVE10"
+   └─ src/domain/discount.rs    is it valid, and how much off?   ← start reading here
+      └─ src/store/orders.rs    saves the order with the new price
+
+To change the discount rules ... src/domain/discount.rs
+```
+
+| You type | What is different |
+|---|---|
+| `/vibe add ...` | nothing: the steps above |
+| `/vibe add ..., just build it` | it does not stop at step 3. You see it at the end |
+| `/vibe full add ...` | planned whole first. You say yes to the plan, and there is no fast version |
+| a bug fix, a refactor, a performance job, infrastructure | the same as `full`: there is nothing to look at first, and a quick guess is risky |
 
 | It decides this is a | So it |
 |---|---|
-| feature | writes a short spec with the design and the acceptance criteria, splits it into tasks, has each built test-first, checks every criterion |
+| feature | builds a simple version fast and shows it to you until you say OK, then writes a short spec of it, has every case built and tested, checks every criterion, and ends with a tour |
 | bug fix | reproduces the bug, finds the real cause, has it fixed there with a test that failed first |
 | refactor | pins today's behavior with tests, then has the structure changed in small named moves with the tests staying green |
 | performance | measures first, changes one thing, measures again |
-| infra | writes it in Terraform and hands you the plan. It never applies unless you ask. Docker images and the compose file are built and started on your machine to prove them. |
+| infra | looks up the newest versions and pins them, writes it under `infra/` in Terraform, with Kubernetes and Argo CD files when there is a cluster, simple enough to read, and hands you the plan in plain words: what is destroyed, what is public, what holds data, what costs money. It never applies unless you ask. Docker images and the compose file are built and started on your machine to prove them. |
 | chore or docs | has it done, runs the checks and tests |
 | simplify | has the simplifier make the code you name easier to read, smaller and faster without changing what it does, then a reviewer checks that nothing changed |
 | review | has a separate reviewer run the tests and checks, and reports problems with their proof |
@@ -218,7 +251,7 @@ Four agents, each pinned to its own model and its own level of thinking, whateve
 | Agent | Model | Thinking | Job |
 |---|---|---|---|
 | `tiger-planner` | Opus, and Sonnet to write the plan and close | xhigh | reads the project, draws the decision tree, finds the questions, offers the ideas, writes the spec, the tasks and the docs |
-| `tiger-engineer` | Haiku | xhigh | writes the code, one task at a time, with the building skills loaded |
+| `tiger-engineer` | Haiku | xhigh | builds the fast version and shows it, then writes the code, one task at a time, with the building skills loaded |
 | `tiger-simplifier` | Haiku | xhigh | makes finished code easy to read, smaller and faster without changing what it does, in a fresh context |
 | `tiger-reviewer` | Sonnet | xhigh | checks finished work it did not write, in a fresh context, and proves every finding |
 
@@ -254,7 +287,7 @@ The skills are how a principal engineer works, in any language:
 | `tiger-logging` | the log and the audit trail, so anything can be traced afterwards: one trace id from the request to every line, record, call and job and back to the user's error, an error line that rebuilds the case, and a record of who did what to which thing for every change and refused attempt, written in the same transaction and never edited. Never a secret |
 | `tiger-security` | security in one skill. Build: the walls each program gets from what it exposes, to OWASP ASVS 5.0 level 2, from sign-in on every route, rate limits, headers and Postgres row-level security to hardened containers and least-privilege cloud. Hack: an insider's attack that reads every line of code and infrastructure first, follows each input to where it is used, and proves each hole with a real request, in every category of the OWASP testing guide, chaining small holes into big ones. Patch: each hole fixed test-first at its cause, everywhere it is, until an attack round finds nothing |
 | `tiger-configuration` | settings outside the code, read once, checked at startup, no secrets in the repository |
-| `tiger-terraform` | infrastructure as Terraform, verified by a reviewed plan |
+| `tiger-terraform` | infrastructure on any cloud: Terraform, the network, secrets, Kubernetes with Argo CD, newest versions first, plain enough to inspect, verified by a reviewed plan |
 | `tiger-fullstack` | a Rust backend under `/api/v1` and one Flutter app for web, phone and desktop where every function is Rust: one error body, shared request and response types, Docker images, one compose file, public pages for Google |
 | `tiger-code-map` | the generated text map of the code, and how to read it |
 | `tiger-review` | a review made of proof: runs, checks and quoted rules |

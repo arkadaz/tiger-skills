@@ -14,6 +14,10 @@
 
 {{one real example: the command, the screen, or the call}}
 
+## How it works
+
+{{for a feature, the tour: what happens, file by file, then where to change what}}
+
 ## The cases
 
 ```

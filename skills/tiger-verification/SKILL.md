@@ -1,6 +1,6 @@
 ---
 name: tiger-verification
-description: Test-first building, proof that work is done, and tests that stay few and fast. The red, green, simplify, verify, commit loop; a verification for every task; evidence from a fresh run; formatter, linter and type checks such as clippy after every task; testing only what can break; one test row for every leaf of the decision tree; inputs that can tell right from wrong; hostile input wherever data enters; screens checked with Playwright in a real browser; short independent end-to-end journeys that run in parallel; what to run when. Use when building a task, writing tests or acceptance criteria, trimming or speeding up a test suite, or before saying anything is done.
+description: Test-first building, proof that work is done, and tests that stay few and fast. The red, green, simplify, verify, commit loop; a verification for every task; evidence from a fresh run; formatter, linter and type checks such as clippy after every task; testing only what can break; one test row for every leaf of the decision tree; inputs that can tell right from wrong; hostile input wherever data enters; screens checked with Playwright in a real browser; short independent end-to-end journeys that run in parallel; what to run when; long runs such as training a model once, on the finished code; and the fast version of a feature, built and shown to the user before it is finished. Use when building a task, writing tests or acceptance criteria, trimming or speeding up a test suite, or before saying anything is done.
 ---
 
 # Verification
@@ -20,6 +20,24 @@ Every task:
 5. **Commit** — one commit for the task: its code and its tests.
 
 If the same check still fails after three real attempts, stop and report what you tried and what you saw.
+
+A test for code that is there already, such as a fast version the user accepted, cannot be red first. Write it, see it pass, then break the line it protects, see it fail, and put the line back. A test that stays green while its line is broken proves nothing: rewrite it.
+
+## A fast version
+
+Only for a message with the line `Fast:`. The user wants to see the feature working soon, and say what to change. Build the simplest version that really does the main path, show it, and stop. Until the user accepts it, most of it may still change, so this section wins over every other rule that asks for more.
+
+1. **The main path only**: the path through the tree that ends well, from where the user starts to where the data is kept. What stands under `Changes` is part of it. When a fast version is on the branch already, change that one: do what the last change asks and leave the rest as the user saw it.
+2. **Real, not a mock-up.** The real entry, the real rule, the real store. The files are in the folders of `tiger-hexagonal`, and the types and tables have the shape they will keep, because those cost the most to change later. A rule about money, permissions or deleting that the path goes through is built right, as the user answered it.
+3. **Left for later**, each one named under `Not yet`: the other cases, their tests, the walls of `tiger-security`, the audit records, the logging, the simplify and the docs. A case that is not built yet ends in a plain error, never in a wrong result.
+4. **One test**, that runs the main path. The tests that were there before stay green, and so do the static checks.
+5. **On this machine only.** It listens on `127.0.0.1`, and it is never deployed.
+6. **Show it.** Start it and use it the way the user would, three to six steps: the main path, and one thing a user would get wrong when that is built.
+   - A screen: click through it with Playwright and save a picture after each step that matters, in a folder outside the project. Open every picture and look at it. A blank, broken or ugly screen is fixed first, not shown.
+   - An API: the request that was sent, and the answer.
+   - A command: what was typed, and what it printed.
+7. **Commit** it as `feat(<scope>): fast version of <it> (v<N> fast)`, with the request and the changes in the user's words as the body. A later round is `feat(<scope>): <the change> (v<N> fast)`.
+8. Stop every server you started.
 
 ## Rules
 
@@ -121,10 +139,21 @@ Do not prove a rule through the screen when a unit test can prove it. A journey 
 |---|---|---|
 | after every task | the task's check, the static checks, and all unit and use case tests | seconds |
 | acceptance | that, plus the adapter tests and journeys this change touches, plus the smoke journeys | a few minutes at most |
+| once, on the finished code, when acceptance is green | the long runs | as long as they take |
 | before a release, or in CI | everything, journeys in parallel across workers | minutes |
 
 Run journeys in parallel with the runner's own option: workers, `-n auto`, shards.
 A run that is over its time is a defect. Read the runner's timing report, take the slowest tests first, and fix them by moving the check down a layer, cutting the setup, or removing a wait. Never fix it by skipping tests.
+
+### Long runs
+
+A long run is a check that takes more than about five minutes and cannot be made faster: training or judging a model, a load test, a pass over all the data. Everything that runs fast is run as you go. Only what is left waits for the end.
+
+- **A small twin for each.** The same command on a tiny input, such as a few rows and two training steps, in under a minute. It is one of the fast tests and runs after every task, so a crash, a wrong shape or a missing file shows in a minute and not after an hour. It proves that the pipeline runs, not that the result is good.
+- **Once, on the finished code**: built, simplified, and every fast check green. The one who conducts the work runs it. An engineer, a simplifier and a reviewer never do: they run the twin.
+- **A number to pass**, written in the spec before the run: `accuracy on the held-out set at least 0.91`. "It finished" is not a pass.
+- **A fixed seed**, in the twin too, so the same code prints the same numbers. Then equal numbers before and after a simplify show that nothing changed.
+- **Again only when a file it runs has changed since it passed**, such as by a fix. A pass is proof for the code it ran on, and for no other.
 
 ## The cases come from the decision tree
 

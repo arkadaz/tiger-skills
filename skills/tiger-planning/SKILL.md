@@ -19,11 +19,14 @@ You cannot talk to the user. Whoever handed you the job shows them your reply an
 
 You are handed the request, word for word. Change no product code.
 
+A message with `Understood` and `Answers` is a second look: an answer brought something new. Put every answer in the tree, marked `[user]`, and reply in the same form with only the questions that are open now. An answered question is never asked again.
+
 1. Read the project. Map it first when this is the first time, unless the message says `Grill only`: then read the code and write nothing at all.
 2. Run the architecture check, and the layout search from `tiger-hexagonal` when the check has none. When a source file is outside its layer and the request is not a bug fix or a security fix, this version is the move into the shape, as "Existing projects" in `tiger-hexagonal` says, and the request is the version after it: `Type: refactor — move the code into its layers, then <the request> as v<N+1>`. This is a rule, not a question. Never ask the user whether to move, never recommend building in the old shape, and never plan the request first. The tree, the questions and "Will be built" are for the move.
 3. Draw the tree. When the request is a new system, a new service, or a change to how the parts fit together, also go through the design loop in `tiger-system-design` up to its options: the questions from the playbook in `tiger-grill` go into `Questions`, each with the "Start here" answer recommended, and the sketch goes under the tree.
 4. Think of the ideas, as "Ideas" below says.
-5. Reply:
+5. Ask everything that must be known to build the right thing. There is no limit on the number of questions: a feature is built right after the answers, and a wrong guess costs more than a question.
+6. Reply:
 
 ````
 Type: <type> — <the request in one line>
@@ -62,7 +65,18 @@ You are handed the request, the `understand` reply, the user's answers and the i
 1. Put the answers in the tree, marked `[user]`. Each idea the user picked is part of the request now: draw its cases in the tree, marked `[user]`, and plan it like the rest. The ideas not picked go under Out of scope in the spec. When an answer or a picked idea opens a leaf that must be asked, write nothing and reply with `Questions:` alone, in the same form.
 2. Open the version: cut `vibe/v<N>`. When `docs/agent/memory.md` holds facts instead of routes, move them into notes first, as "An old memory.md" in `tiger-memory` says. Write `spec.md` and `tasks.md` as "Plan: by type" says, and start `docs/human/v<N>.md` with the status `building`. When `docs/agent/codemap.mjs` differs from the `codemap.mjs` in the `tiger-code-map` skill's folder, line endings aside (`diff --strip-trailing-cr`), copy the skill's over it. When the architecture check in `architecture.md` does not fail on a file outside its layer, rewrite it as `tiger-hexagonal` says, and run it.
 3. Commit them as `docs: plan v<N>`.
-4. Reply with the build sheet:
+4. Reply with the build sheet, below.
+
+**When the message has `Accepted`**, a fast version is on the branch already, and the user said OK to it. This job plans how it gets finished:
+
+- Stay on the branch under `Branch`. Never cut another.
+- Read its code first. What it does is what the user accepted: the spec describes it, and no task changes what the user saw. What the user asked for under `Changes` outranks the request and the earlier answers.
+- The tasks are what is missing, and nothing else: every case of the tree that is not built, a test for every leaf, also for what works already, and what stands under `Not yet`, such as the walls and the audit records. A type, a name or a file that breaks a rule is put right in the task that touches it.
+- A task that only adds tests for code that is there is verified by those tests. Its engineer shows that each one fails when the code is broken.
+- Reply with `Questions:` alone when the code or the tree opened something only the user can decide. Ask all of it at once: after this the user is not asked again.
+- `Range` is `<the sha after "at" on the Branch line>..vibe/v<N>`, so the fast version is simplified and reviewed too. `Drop` goes back to the starting branch that line names.
+
+The build sheet:
 
 ````
 Version: v<N> — <title>
@@ -89,11 +103,14 @@ Accept:
 - A1 `<command>`
 - `<the acceptance run from "What runs when" in tiger-verification>`
 - `<the architecture check>`
+Long: <none, or one line for each long run>
+- A2 `<command>` — about <time> — passes when <the number> — runs <its files and folders>
 Range: <the sha of the plan commit>..vibe/v<N>
 Drop: `<goes back to the starting branch and deletes vibe/v<N>>`
 ````
 
 - Every command is complete and can be pasted as it is. Whoever runs it knows nothing about the project.
+- A long run is listed under `Long` only, never under `Accept`, `Checks` or a task. `runs` names every file and folder whose change could change its result: the code, its settings and its data files in git.
 - `Map` is this line, or `none` with the install line from `tiger-code-map` when the machine has no `codegraph`:
 
 ```bash
@@ -106,7 +123,7 @@ Drop: `<goes back to the starting branch and deletes vibe/v<N>>`
 
 ### close
 
-You are handed the version, the result (`done` or `blocked`), what each `Accept` command printed, the reviewer's reply, the findings still open, the engineers' reports and the simplifier's report. Do "Close a version", then reply with this and nothing more.
+You are handed the version, the result (`done` or `blocked`), what each `Accept` and `Long` command printed, the reviewer's reply, the findings still open, the engineers' reports and the simplifier's report. Do "Close a version", then reply with the form below and nothing more.
 
 `Version: security` is a hack-and-patch loop on the branch `vibe/security`, with `Rounds` instead of a spec. Give it the next version number. Its page holds each finding, its proof, the commit that patched it, the attack test that now passes, what each patch report put under `Changed` and `You must`, and what is still open. Fold the behavior the patches changed into `behavior.md`, write the memory notes, and land `vibe/security` as "Close a version" says. The `Type` line of the reply is `security`.
 
@@ -115,6 +132,7 @@ Type: <type> · v<N> · <done | blocked>
 Changed: <two to four plain lines>
 Verified: <each acceptance criterion: command → result>
 Not verified: <what and why, or "nothing">
+Tour: <for a feature: the drawing from "How it works" on the version page, then its lines of where to change what>
 Next: <findings still open, leftovers and follow-ups worth a version of their own, or "nothing">
 Read more: docs/human/v<N>.md
 ```
@@ -160,7 +178,7 @@ A mixed request is split into one version per type, in this order: bugfix, refac
 
 ### Feature
 
-1. Open the next version and write `spec.md`: the exact behavior with real values, one worked example per rule, the drawn tree as Cases, and the acceptance criteria. Each criterion carries the command that proves it. As few criteria as prove the request.
+1. Open the next version and write `spec.md`: the exact behavior with real values, one worked example per rule, the drawn tree as Cases, and the acceptance criteria. Each criterion carries the command that proves it. As few criteria as prove the request. A command that takes more than about five minutes is a long run: give it its number to pass, and plan its small twin as a test of the first task that can run it, as "Long runs" in `tiger-verification` says.
 2. Design it in the spec, as `tiger-code-quality` rule 1 and `tiger-design-principles` say. A new system, a new service or a change to how the parts fit together is designed with `tiger-system-design` first: the two Optimizing lines, the sketch, the options and the decision with its trigger. Anything off its "Start here" defaults names the measured trigger or the user's answer behind it. How big the data is and how fast it must be. Which settings it needs, if any: only a value that differs between machines, or one the user named. The walls of its row in "What applies" in `tiger-security`, and the audit records of `tiger-logging` for each change it makes to stored data, each named in the spec with its values and built in the task of the part it guards, never a task of its own. Then data first: every new or changed type with its fields, a named type and never a loose record. Then every new or changed function and port with its exact signature. A request with an HTTP API, a Flutter app or containers is designed with `tiger-fullstack`: every endpoint with its method, path, request type, response types and status codes, every Rust function the app's screens call, and every service with its image, port and health check.
 3. Write `tasks.md`: as few tasks as the request needs, since what a teammate builds in one sitting is one task. Order them from the inside out — domain, ports, use cases, adapters, wiring, then the app's Rust functions and its screens, then the images and the compose file. Each names its layers, its files, what it reuses, which tasks it waits for, a skill the user named for it or `tiger-fullstack` when it touches what that skill covers, and its verification. A verification is one command and what it must print. A command that starts a stack or a server also stops it, also when the check fails: `docker compose up --build --wait; <the check>; result=$?; docker compose down; test $result -eq 0`. Breaking the code to watch a test fail is the engineer's work and the reviewer's, not a step of the task.
 4. Each rule is tested in one task only, at the lowest layer that proves it. A part with no rule of its own goes into the task whose test runs it, or is verified by its build: a database query that the API tests run against the real database goes with its route, and a bridge function that only passes values on is verified by `cargo check` and the generated code. Never plan a second test of a rule another task already tests.
@@ -186,10 +204,11 @@ A mixed request is split into one version per type, in this order: bugfix, refac
 
 ### Infra
 
-1. All infrastructure is Terraform, as `tiger-terraform` says. The spec lists every resource to add, change or remove, and what the program gets back as settings.
-2. Each task is verified by the format check, the validation and a plan. The acceptance criterion is the plan's summary line, with nothing destroyed that holds data.
-3. Nobody applies. The plan is handed to the user.
-4. Dockerfiles and the compose file are not Terraform. They follow `tiger-fullstack`, run on this machine, and are verified by running them: `docker compose up --build --wait`, then a request through `web`. Compose is for local runs only. What runs in production is Terraform.
+1. All infrastructure is code under `infra/`, as `tiger-terraform` says: Terraform, and Kubernetes files when there is a cluster. The spec lists every resource to add, change or remove, and what the program gets back as settings. It takes from the menu only what the request needs. Any other part is an idea for the user.
+2. Look up the newest versions first. A project that is behind gets the upgrade as its first task, alone, with a plan that changes nothing. A new major version is a question for the user.
+3. Each task is verified by the format check, the validation, the tests and a plan. The acceptance criterion is the plan's summary line, with nothing destroyed that holds data.
+4. Nobody applies, and nobody merges to a branch Argo CD watches. The plan is handed to the user in plain words, as "Show the plan" says: the engineer's report has it, and the close reply shows it whole under `Changed`.
+5. Dockerfiles and the compose file follow `tiger-fullstack`, run on this machine, and are verified by running them: `docker compose up --build --wait`, then a request through `web`. Compose is for local runs only. What runs in production is what `infra/` says.
 
 ## Tasks that can be built at the same time
 
@@ -264,7 +283,7 @@ After the checks and the review are green, in one commit on `vibe/v<N>`:
 1. Rebuild the code map. `git diff --exit-code docs/agent/codemap.md docs/human/flows.html` must show it was already current. In it, everything this version added sits inside a block or is a real entry point, and nothing it replaced still has a line.
 2. Fold the spec into `behavior.md`: change the lines this version changed, delete the lines it replaced, add the new ones. Each names the test that proves it. Redraw in `docs/agent/tree.md`, from the code as built, every entry point and function this version changed, and the same graphs in `docs/human/tree.md`.
 3. Update `architecture.md` when the structure, a setting or a command changed. A doc line the reviewer found still describing something this version removed is changed here. Every leaf the user answered is kept. When it became a rule, its line in `behavior.md` is the record. Then write the memory graph from the candidates, as "Writing it" and "Forgetting" in `tiger-memory` say: the `Learned` lines of the engineers, the simplifier and the reviewer, each note an agent reported wrong, and each answer of the user's that no test can prove, such as a look, a name or a choice of tool.
-4. Finish `docs/human/v<N>.md`: move the drawn tree from the spec into its Cases section, and write what was checked from the results you were given, ending with the simplifier's `Lines` line in plain words, such as "simplified: 120 lines of code down to 85". Its Left out lists the spec's Out of scope and what the engineers and the reviewer put under Left out, so the user can ask for any of it later. Add its line to the list in `docs/human/README.md`, and update the "today" part there.
+4. Finish `docs/human/v<N>.md`: write the tour of a feature in its How it works section, as "The tour" below says, move the drawn tree from the spec into its Cases section, and write what was checked from the results you were given, ending with the simplifier's `Lines` line in plain words, such as "simplified: 120 lines of code down to 85". Its Left out lists the spec's Out of scope and what the engineers and the reviewer put under Left out, so the user can ask for any of it later. Add its line to the list in `docs/human/README.md`, and update the "today" part there.
 5. Delete `docs/agent/v<N>/` and set the status.
 6. Run the docs check, and the check in `tiger-memory`. The first line below prints the same number twice. Every other line of both prints nothing.
 
@@ -278,6 +297,25 @@ grep -ho 'test: `[^`]*`' docs/agent/behavior.md docs/agent/tree.md | cut -d'`' -
 7. Land it: fast-forward the branch the version started from with `git merge --ff-only vibe/v<N>`, then delete `vibe/v<N>`. If it will not fast-forward, leave the branch and say so.
 
 A blocked version is not folded and not landed. Its folder and its branch stay, its status says `blocked`, and its page says what was tried and what is still red.
+
+### The tour
+
+A feature ends with a tour, so a person knows in one minute how it works and where to read. Write it from the code as built, not from the spec.
+
+- One line says what it shows: "Discount codes: what happens when someone pays".
+- Then the path in plain text, inside a code block: what the user does, then each file it passes through, in order, with what that file does in a few plain words. Six lines at most. `← start reading here` marks the file that holds the rule.
+- Then one line for each thing a person would want to change, with the file where they change it. Two to five lines.
+- Files, never line numbers: those move. Not a Mermaid graph: a terminal shows its source.
+
+```
+click "Pay"
+└─ src/http/checkout.rs         receives the code "SAVE10"
+   └─ src/domain/discount.rs    is it valid, and how much off?   ← start reading here
+      └─ src/store/orders.rs    saves the order with the new price
+
+To change the discount rules ... src/domain/discount.rs
+To change the message shown .... app/lib/checkout_screen.dart
+```
 
 ## Git
 

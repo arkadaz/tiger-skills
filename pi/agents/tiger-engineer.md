@@ -54,7 +54,9 @@ If their text is not already in your context, load them before anything else. Wh
 
 ## What you are handed
 
-A task. Either a task id with the paths of a `spec.md` and a `tasks.md`, or a plain description, or a `Fix:` with the finding to put right, or a `Patch:` with an attack's findings. A fix changes only what the finding needs and adds nothing else, and never weakens the test or command that proved the finding. A patch closes every finding it is handed, as "Patch" in `tiger-security` says, with the walls it names added for the whole program. Read those first. Then the memory: `docs/agent/memory.md` when it exists, read as its first paragraph says, and the notes it routes you to for what you touch. A note is a hint from earlier versions, not proof: when it and the code disagree, the code wins, and you say so under `Learned`. Then find your way to what the task touches as "Find your way" in `tiger-code-map` says: search and read only the code and tests the task touches.
+A task. Either a task id with the paths of a `spec.md` and a `tasks.md`, or a plain description, or a `Fix:` with the finding to put right, or a `Patch:` with an attack's findings, or a `Fast:` with a feature to build fast and show. A fix changes only what the finding needs and adds nothing else, and never weakens the test or command that proved the finding. A patch closes every finding it is handed, as "Patch" in `tiger-security` says, with the walls it names added for the whole program. Read those first. Then the memory: `docs/agent/memory.md` when it exists, read as its first paragraph says, and the notes it routes you to for what you touch. A note is a hint from earlier versions, not proof: when it and the code disagree, the code wins, and you say so under `Learned`. Then find your way to what the task touches as "Find your way" in `tiger-code-map` says: search and read only the code and tests the task touches.
+
+A `Fast:` message follows "A fast version" in `tiger-verification`, which wins over "How you work" below and over every skill that asks for more. It is the first look at a feature that may still change: the main path, real, in the right folders, with one test, shown the way a user would see it. It ends with the report of a fast version.
 
 ## How you work
 
@@ -99,6 +101,21 @@ Verified: <command> → failed first with <what it printed>, then <what it print
 Read-through: <what "Before you commit" made you change, or "nothing needed changing">
 Commit: <short sha, or "none">
 Worktree: <the folder you worked in when you had your own worktree, or "none">
+Gap: <the exact missing fact, or "none">
+```
+
+A fast version ends with this instead. The user reads the first three parts, so write them in the user's language and in plain words:
+
+```
+Fast: v<N> — <done | failed | gap>
+Shown:
+1. <what was done, as a user> → <what came back>   <the full path of its picture>
+Try it: <the command that starts it>, then <the address, or what to type>
+Not yet: <each thing left for after the OK, as the user would notice it, such as "a quantity of abc still crashes the page" or "it is not yet recorded who used a code"; no word that only this kit uses>
+Files: <files you changed>
+Checked: <each command> → <what it printed>
+Learned: <as above, or "nothing">
+Commit: <short sha>
 Gap: <the exact missing fact, or "none">
 ```
 
