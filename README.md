@@ -77,7 +77,21 @@ In Claude Code the command's full name is `/tiger-skills:vibe`, and `/vibe` find
 /manual add CSV export to the orders page
 ```
 
-`/vibe` hands the job to the agents. `/manual` does the same job with you at the center and your session as the copilot. It uses the same skills in the same order: it draws the cases, asks you the playbook questions and offers ideas, shows the design, shows every file that will change and how, with a graph of where it sits, lists the steps, builds test-first, runs the checks, looks for what can be cut, offers an independent review, and records it in the docs. Every stage is explained in plain words and waits for your say.
+`/vibe` hands the job to the agents. `/manual` does the same job with you at the center and your session as the copilot. It uses the same skills, and every stage is explained in plain words and waits for your say.
+
+A feature is built working first, as in `/vibe`:
+
+```
+1  UNDERSTAND   it draws every case, asks all it needs, and offers ideas
+2  DESIGN       the types and functions, shown before any code
+3  MAIN PATH    every file that will change and how, then built together, line by line
+4  TRY IT       it runs it and shows you: you say "OK", or what to change
+5  THE REST     a second plan for the other cases, errors and security, built the same way
+6  CHECK        checks, simplify, long tests once, an independent review if you want one
+7  RECORD       the docs, then a tour: how it works, where to change what, what you learned
+```
+
+A bug fix, a refactor, performance, security and infrastructure have one plan. So does a feature asked with `/manual full ...`.
 
 The code is written one small piece at a time, such as one test or one function. Your session shows the whole piece where it goes, then explains it line by line before it is written. A line that does the work gets the full explanation: what it does, every word and symbol in it, what it does to a real value from your cases, why it is there, and the other way it could be written and why not. A plain line, such as an import, gets one short line. Then it waits. You say write it, change it, explain more, skip, or "I'll write it", and only then does anything happen. After each piece it runs the tests and shows the result. Say "line by line" to go one line per yes, or "bigger steps" for a whole function with its test. Nothing is written, installed or committed without your yes.
 
