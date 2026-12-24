@@ -2,6 +2,10 @@
 
 How the code runs, step by step: [flows.html](flows.html)
 
+The whole system in pictures: [system.html](system.html)
+
+![The system](system.svg)
+
 ## What it does today
 
 - {{one thing a user can do, in plain words}}

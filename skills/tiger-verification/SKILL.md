@@ -1,6 +1,6 @@
 ---
 name: tiger-verification
-description: Test-first building, proof that work is done, and tests that stay few and fast. The red, green, simplify, verify, commit loop; a verification for every task; evidence from a fresh run; formatter, linter and type checks such as clippy after every task; testing only what can break; one test row for every leaf of the decision tree; inputs that can tell right from wrong; hostile input wherever data enters; screens checked with Playwright in a real browser; short independent end-to-end journeys that run in parallel; what to run when; long runs such as training a model once, on the finished code; and the fast version of a feature, built and shown to the user before it is finished. Use when building a task, writing tests or acceptance criteria, trimming or speeding up a test suite, or before saying anything is done.
+description: Test-first building and proof that work is done - the red, green, simplify, verify, commit loop, one test row for every leaf of the decision tree, linters and type checks after every task, hostile input, screens checked with Playwright, few and fast tests, long runs once, and the feature shown working to the user. Use when building a task, writing tests or acceptance criteria, speeding up a test suite, or before saying anything is done.
 ---
 
 # Verification
@@ -19,25 +19,33 @@ Every task:
 4. **Verify** — run the task's verification, the static checks, and the fast tests (unit and use case).
 5. **Commit** — one commit for the task: its code and its tests.
 
-If the same check still fails after three real attempts, stop and report what you tried and what you saw.
+When a check fails, say what you think is wrong, and what it will print if you are right, before each new attempt. Stop after three attempts, or when two print the same thing, and report what you tried and what you saw.
 
-A test for code that is there already, such as a fast version the user accepted, cannot be red first. Write it, see it pass, then break the line it protects, see it fail, and put the line back. A test that stays green while its line is broken proves nothing: rewrite it.
+A test for code that is there already, such as the base's, cannot be red first. Write it, see it pass, then break the line it protects, see it fail, and put the line back. A test that stays green while its line is broken proves nothing: rewrite it.
 
-## A fast version
+## The base
 
-Only for a message with the line `Fast:`. The user wants to see the feature working soon, and say what to change. Build the simplest version that really does the main path, show it, and stop. Until the user accepts it, most of it may still change, so this section wins over every other rule that asks for more.
+Only for a message with the line `Base:`. Several engineers build on it at the same time, right after you, so what is wrong here is wrong in all of their work. And they all wait for it, so it is small.
 
-1. **The main path only**: the path through the tree that ends well, from where the user starts to where the data is kept. What stands under `Changes` is part of it. When a fast version is on the branch already, change that one: do what the last change asks and leave the rest as the user saw it.
-2. **Real, not a mock-up.** The real entry, the real rule, the real store. The files are in the folders of `tiger-hexagonal`, and the types and tables have the shape they will keep, because those cost the most to change later. A rule about money, permissions or deleting that the path goes through is built right, as the user answered it.
-3. **Left for later**, each one named under `Not yet`: the other cases, their tests, the walls of `tiger-security`, the audit records, the logging, the simplify and the docs. A case that is not built yet ends in a plain error, never in a wrong result.
-4. **One test**, that runs the main path. The tests that were there before stay green, and so do the static checks.
-5. **On this machine only.** It listens on `127.0.0.1`, and it is never deployed.
-6. **Show it.** Start it and use it the way the user would, three to six steps: the main path, and one thing a user would get wrong when that is built.
-   - A screen: click through it with Playwright and save a picture after each step that matters, in a folder outside the project. Open every picture and look at it. A blank, broken or ugly screen is fixed first, not shown.
-   - An API: the request that was sent, and the answer.
+1. **What the tracks share**, exactly as the spec writes it: the types, the ports, the signatures, the tables, the settings. And each file that two tracks would both touch, such as the list of routes, the list of modules or the menu, with each track's place ready: an empty module of its own, already named in the list. After you, no two tracks need the same file.
+2. **In a project where nothing runs yet, the thinnest path that really runs**, from where the user starts to where the data is kept: one thing done well, when all goes well. The real entry, the real rule, the real store, in the folders of `tiger-hexagonal`. Not a mock-up. A rule about money, permissions or deleting that the path goes through is built right, as the user answered it.
+   In a project that already runs, build no path: that is a track's work, and every minute here is a minute for each engineer who waits. What a track will fill answers with a plain "not built yet" error.
+3. **The walls all tracks stand behind that are not there yet**, each with its test: the sign-in layer, the limits, the policy of each table, the audit table and its port. Two tracks would each build them again.
+4. **Nothing else.** The other cases and screens belong to the tracks, with the walls of what a track adds. What is not built yet ends in a plain error, never in a wrong result.
+5. **Tests**: one that runs the path, when there is one, and one for each shared type or function that holds a rule. The tests that were there before stay green, and so do the static checks.
+6. When you built a path for a feature: show it, as below.
+
+## Show it
+
+For a message with the line `Show:`, and for a base that built a path for a feature. The user sees what you did, so they do not have to start anything.
+
+1. Start it on this machine only, listening on `127.0.0.1`, and use it the way the user would: three to six steps. The main path first. When the whole feature is built, also one thing a user would get wrong.
+   - A screen: click through it with Playwright and save a picture after each step that matters, in a new folder outside the project. Open every picture and look for each of these: an empty box or strip, two things that touch or overlap, text that is cut off, something out of line with its neighbors, a message that does not say what it is about, such as a bare "Done." A blank, broken or ugly screen is fixed first, not shown.
+   - An API: the request that was sent, and the answer. The user gets a line they can paste, with a test token or a test sign-in in it, never a description of a header.
    - A command: what was typed, and what it printed.
-7. **Commit** it as `feat(<scope>): fast version of <it> (v<N> fast)`, with the request and the changes in the user's words as the body. A later round is `feat(<scope>): <the change> (v<N> fast)`.
-8. Stop every server you started.
+2. What you see is wrong, although every test is green: it is a bug. Fix it test-first, and show the fixed one.
+3. Run the start line the user gets once, in their shell, in the background, and wait at most 20 seconds for an answer. No answer: give the line that starts the built program itself. Do not look for the reason: the feature is shown already.
+4. Stop every server you started. Put the folder of the pictures, and anything else that stays on the disk, on the `Left behind` line of your report.
 
 ## Rules
 
@@ -47,6 +55,7 @@ Only for a message with the line `Fast:`. The user wants to see the feature work
 - It must tell right from wrong. Ask: would the laziest wrong implementation also pass? If yes, add the input that separates them.
 - Verify what the user runs, the way they run it: an API with a real request, a command line tool with a real call, a screen in a real browser.
 - Fix the code, not the test. Change a test only when it contradicts the spec, and say so.
+- Tests, probes and showing use data made for them: a local or throwaway database, a test account, a fake of an outside service. Never a database, a bucket or an account that is not on this machine, also when `.env` points at it, and nothing that sends a real message or takes a real payment.
 - What you could not verify, you say plainly.
 
 ## Evidence
@@ -73,7 +82,7 @@ After every task, and again at acceptance, run the formatter check, the linter a
 - The commands the project already defines in its scripts, Makefile or CI come first.
 - A project with none gets the standard ones for its language, set up once, as its own task.
 - Fix what a check reports. Do not silence it with an ignore line or a looser rule.
-- Write the commands in `docs/agent/architecture.md` under Commands.
+- The commands are in `docs/agent/architecture.md` under Commands. The planner keeps them there.
 - The code map is rebuilt after every task as well, by whoever lands the task. See `tiger-code-map`.
 
 ## Test only what can break
@@ -84,14 +93,14 @@ Do not test:
 
 - the language, the standard library, the framework, the ORM or any library — they have their own tests
 - getters, setters, constructors, plain field-to-field mapping, or any code with no decision in it
-- the same rule a second time at another layer
+- the same rule a second time at another layer. "A session ends after 30 minutes" is one test with its rows on the function that decides it. The API test sends one ended session, sees 401, and so proves the rule is wired in. It does not try 29 and 31 minutes again, and neither does the use case test. A check the code makes in two places on purpose, such as the owner check in the use case and in the store, has one test for each place
 - how the code does something, instead of what it returns
 
 One rule gets one test, with its edges as rows of that test. Rows are not separate tests.
 
 Plain create, read, update, delete needs about a dozen tests, not thousands: one per rule of ours (what is required, what must be unique, who is allowed), one adapter test per query we wrote by hand that no API test already runs against the real database, and one journey that creates, reads, changes and deletes a record. The framework already proves that saving and loading work.
 
-Test code more than about twice as long as the code it tests means too many tests, or rows written too long. Stop and cut: keep the one test per rule, and make each row short.
+Test code longer than the code it tests is a sign of too many tests, or of rows written too long. Stop and cut: keep the one test per rule with a row for every case, and make each row short. Never cut a case to get there. When it is still longer, say why on the `Size` line of the report.
 
 A test, fixture, helper or journey for behavior that was removed or replaced is deleted with it, in the same task.
 
@@ -122,17 +131,6 @@ Slow tests stop being run. Put each check at the lowest layer that can prove it.
 
 Do not prove a rule through the screen when a unit test can prove it. A journey proves the wiring, once.
 
-### Journeys
-
-- One journey is one user goal in a few steps: "sign in and see my orders", not "everything a user can do".
-- Each journey creates its own data through the API or the database, never by clicking through other screens first.
-- No journey depends on another, on run order, or on data another one left behind. That is what lets them run in parallel.
-- Start signed in: reuse a saved session instead of typing a password in every journey.
-- Never sleep. Wait for the thing you need: the element, the response, the row.
-- One browser and one server per worker, not per journey.
-- Swap third parties for an in-memory adapter, unless the journey is about that third party.
-- Tag every journey with the feature it covers, and tag the few that prove the app starts and its main path works as `smoke`.
-
 ### What runs when
 
 | When | Run | Should take |
@@ -143,6 +141,12 @@ Do not prove a rule through the screen when a unit test can prove it. A journey 
 | before a release, or in CI | everything, journeys in parallel across workers | minutes |
 
 Run journeys in parallel with the runner's own option: workers, `-n auto`, shards.
+No test waits for real time, and none pays for strength it does not check. The clock and each time limit are handed in, so a test of "cut off after ten seconds" hands in a tenth of a second and checks apart that the setting is ten. Password hashing runs at its lowest cost in every test but the one that checks the real cost.
+
+Never cut a test run to its last line, such as with `tail -1`: when it is red, that line says how many failed and not which. Print the names of the failed tests and what they printed, such as with `pytest -q -rf` or `grep -A 15 FAILED`.
+
+A test that is red once and green the next time, with nothing changed, is unsteady. Run that one test alone ten times, in one command, and read what it printed when it failed. You do not know which one it was: run the whole suite three more times at most, then report it. You wrote it, or the cause is plain: fix it. Otherwise name it under `Leftovers` in your report, with what it printed, and go on.
+
 A run that is over its time is a defect. Read the runner's timing report, take the slowest tests first, and fix them by moving the check down a layer, cutting the setup, or removing a wait. Never fix it by skipping tests.
 
 ### Long runs
@@ -211,27 +215,9 @@ When a row finds a bug, fix the whole family — every field, every operation th
 
 Where a schema or a validation library already rejects a row, write one test proving it is switched on for that entry point. Do not test the library row by row.
 
-## Screens
+## Screens and journeys
 
-A screen is verified with Playwright, in a real browser, against the real running app. Click the real button, type in the real field, read what the page shows.
-
-- Find things the way a user does: by role, label or visible text (`getByRole`, `getByLabel`, `getByText`), not by CSS classes or ids made for tests.
-- Assert on what the user sees: the text, the row, the message. Not on internal state.
-- A component test in a fake DOM, a snapshot, or a search of the HTML does not verify a screen.
-- A screen change that Playwright never clicked through is not verified.
-
-A Flutter app draws on a canvas. In the browser, Playwright finds its buttons once Flutter's accessibility tree is on: run `document.querySelector('flt-semantics-placeholder').click()` in the page first, then use `getByRole` and `getByText` inside `page.locator('flt-semantics-host')`, never on the whole page. Flutter also copies every message it announces, such as a snackbar, into a hidden element outside that tree, so a search of the whole page now and then finds the text twice and fails at random. Click a text field before you fill it: Flutter ignores `fill` on a field that has no focus. On an emulator or the desktop, the screen is verified with `flutter test integration_test -d <device>`, against the real running backend. Find things by visible text or label (`find.text`, `find.widgetWithText`, `find.bySemanticsLabel`), never by a `Key` made for the test. Tap and type as a user does, and read what the screen shows. A widget test alone does not verify a screen.
-
-Playwright already has what keeps journeys fast, so use it and build none of it yourself:
-
-| Need | Use |
-|---|---|
-| run in parallel | `fullyParallel: true` and workers |
-| start signed in | a saved `storageState` |
-| no sleeps | assertions that wait: `await expect(...).toBeVisible()` |
-| run only what a change touches | tags and `--grep @orders` |
-| split across machines | `--shard=1/4` |
-| start the app for the run | `webServer` in the config |
+A screen is verified with Playwright, in a real browser, against the real running app, and a journey is one user goal through the whole app. How to write both so that they are fast and never flaky is in `screens.md`, in this skill's folder. Open it when you build, change or check a screen or a journey. A screen change that Playwright never clicked through is not verified.
 
 ## Services
 

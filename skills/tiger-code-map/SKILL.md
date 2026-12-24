@@ -1,6 +1,6 @@
 ---
 name: tiger-code-map
-description: How to find your way in a codebase and see what a change will touch. You find your way by searching and reading the code. The code map, a plain-text list of every call in the project written by a program, gives what a search cannot give in one go - every caller of what you change, every implementation of a trait, every call that starts a thread, dead code, a skipped layer. The map is rebuilt after every task and never written by hand. Use when you need to understand unfamiliar code, see who calls a function, see what a change will touch, or before changing a function, a type or an interface.
+description: How to find your way in a codebase and see what a change will touch - by reading the code, and with a generated list of every call for what a search cannot give in one go, such as every caller, every implementation, dead code. Use when you need to understand unfamiliar code, and before changing a function, a type or an interface.
 ---
 
 # Code map
@@ -63,7 +63,7 @@ Point the user to it when they ask how something works or what a change touches.
 
 ## It stays current
 
-- It is rebuilt and committed after every task or wave, by whoever lands the work. Engineers read it and do not rebuild it.
+- It is rebuilt and committed after every join and every fix, by whoever lands the work. Engineers read it and do not rebuild it.
 - A stale map is a failing check, at acceptance and in the project's CI: build it, then `git diff --exit-code docs/agent/codemap.md docs/human/flows.html` must show nothing.
 - There is one map. It is never copied into another doc. `flows.html` is the same map, written from it by the same program.
 
@@ -88,77 +88,21 @@ grep -i '^[A-Za-z_.]*order[A-Za-z_]*(' docs/agent/codemap.md
 - The first prints every block's first line, routes and `main` first: how the project hangs together.
 - The second prints every function whose name holds a word, here `order`, once each, with its inputs, its output and its file. A method is written `Owner.name`, a function by its name alone.
 
-What a change to a function reaches, here `OrderStore.save`: every entry point above it, such as a route, a function the app calls through the bridge, or `main`, and how many functions lie between. It leaves out calls marked `(guess)`; the next command shows them with their mark.
+The rest is asked of the program. It reads `docs/agent/codemap.md`:
 
 ```bash
-awk -v name='OrderStore.save' '
-function up(key,   names, count, at) {
-  if (key in done) return
-  done[key]; reached++
-  count = split(callers[key], names, SUBSEP)
-  if (count < 2) { tops[key]; return }
-  for (at = 2; at <= count; at++) up(names[at])
-}
-/^## Functions/ { exit }
-/^$/ || /\(guess\)$/ { next }
-{
-  match($0, /^ */); depth = RLENGTH / 2
-  key = substr($0, RLENGTH + 1); sub(/\].*/, "]", key)
-  chain[depth] = key
-  if (depth > 0 && !((chain[depth - 1], key) in seen)) { seen[chain[depth - 1], key]; callers[key] = callers[key] SUBSEP chain[depth - 1] }
-  if (index(key, name "  [") == 1) wanted[key]
-}
-END { for (key in wanted) up(key); for (key in tops) print key; print reached - 1 " functions can reach it" }' docs/agent/codemap.md | sort
+node docs/agent/codemap.mjs reach OrderStore.save place_order
+node docs/agent/codemap.mjs callers OrderStore.save 1
+node docs/agent/codemap.mjs calls place_order 3
+node docs/agent/codemap.mjs threads
 ```
 
-Who calls a function, and who calls them, up to the entry points: every way in, as a tree that grows upward. A caller is printed under what it calls, with the mark of that call. A line ending in `...` is shown in full above. `deep=1` prints only the direct callers.
-
-```bash
-awk -v name='OrderStore.save' -v deep=99 '
-function up(key, mark, depth,   names, notes, count, at) {
-  print sprintf("%" (2 * depth) "s", "") key mark (key in done ? "  ..." : "")
-  if (key in done || depth >= deep) return
-  done[key]
-  count = split(callers[key], names, SUBSEP)
-  split(marks[key], notes, SUBSEP)
-  for (at = 2; at <= count; at++) up(names[at], notes[at], depth + 1)
-}
-/^## Functions/ { exit }
-/^$/ { next }
-{
-  match($0, /^ */); depth = RLENGTH / 2
-  key = substr($0, RLENGTH + 1); mark = key
-  sub(/\].*/, "]", key); sub(/^[^\]]*\]/, "", mark); sub(/  \.\.\.$/, "", mark)
-  chain[depth] = key
-  if (depth > 0 && !((chain[depth - 1], key) in seen)) {
-    seen[chain[depth - 1], key]
-    callers[key] = callers[key] SUBSEP chain[depth - 1]
-    marks[key] = marks[key] SUBSEP mark
-  }
-  if (index(key, name "  [") == 1) wanted[key]
-}
-END { for (key in wanted) up(key, "", 0) }' docs/agent/codemap.md
-```
-
-Everything a function calls, here `place_order`, `below` levels deep:
-
-```bash
-awk -v name='place_order' -v below=3 '
-{ match($0, /^ */); depth = RLENGTH / 2 }
-open && (depth <= top || $0 == "") { exit }
-!open && index(substr($0, RLENGTH + 1), name "  [") == 1 && !/\.\.\.$/ && !/\(guess\)$/ { open = 1; top = depth }
-open && depth <= top + below' docs/agent/codemap.md
-```
-
-- Who calls this? The first one, with `deep=1`.
-- Which implementations does a trait or interface method have? The second one with `below=1`: its `(impl)` lines.
-- What runs on another thread, and who starts it?
-
-```bash
-awk '/^## Functions/ { exit } { match($0, /^ */); depth = RLENGTH / 2; line[depth] = substr($0, RLENGTH + 1) } /\].*\(new thread\)/ { print line[depth - 1] "  starts  " line[depth] }' docs/agent/codemap.md | sort -u
-```
-
-- Where does this call go? The second one. Raise `below` to see further. A line ending in `...` has its calls shown elsewhere: ask for it by name.
+- `reach`: what a change to these functions can break. For each, every entry point above it, such as a route, a function the app calls through the bridge, or `main`, and how many functions lie between. It leaves out calls marked `(guess)`.
+- `callers`: who calls it, and who calls them, up to the entry points, as a tree that grows upward. The number is how many levels: `1` gives the direct callers. Each has the mark of its call. A line ending in `...` is shown in full above.
+- `calls`: everything it calls, that many levels deep. For a trait's or an interface's method, `1` gives its implementations, the `(impl)` lines.
+- `threads`: what runs on another thread, and who starts it.
+- A project whose copy prints the whole map instead has an old one: copy `codemap.mjs` from this skill's folder over it.
+- Where does this call go? `calls`, with a higher number to see further. A line ending in `...` has its calls shown elsewhere: ask for it by name.
 - What does it take and give? `grep '^OrderStore.save(' docs/agent/codemap.md`.
 - What starts here? A block's first line is an entry point: something from outside calls it.
 - The types tell you what flows from one step into the next. A function with no declared types hides that, so declare the input and output types of every function you write or change, in every language that has them.
@@ -169,15 +113,15 @@ awk '/^## Functions/ { exit } { match($0, /^ */); depth = RLENGTH / 2; line[dept
 2. Never build on something marked deprecated. Use its replacement.
 3. Find what your change affects, before you write it:
    - The callers you must edit: search the code for the name; that finds the tests too, which the map leaves out. A hit on another type's method of the same name is not a caller. When a signature changes, the compiler lists every caller that breaks: `cargo check`, `dart analyze`, the type checker.
-   - What a change in behavior reaches: run the reach command in "Read it", the first `awk`, with the name of every function you change. Do not read it off the map by eye: a block shows one way down, not every way in. Each entry point it prints, a route, a function the app calls, a `main`, is a feature the change can break. A top that is none of these, such as a `drop` or a closure, is a call the map cannot see: search for its name and follow it up in the code.
+   - What a change in behavior reaches: run `reach`, as in "Read it", with the names of all the functions you change. Do not read it off the map by eye: a block shows one way down, not every way in. Each entry point it prints, a route, a function the app calls, a `main`, is a feature the change can break. A top that is none of these, such as a `drop` or a closure, is a call the map cannot see: search for its name and follow it up in the code.
 4. When a signature or a meaning changes, every caller is updated in the same task, and the tests of every caller and of every entry point it reaches are run. Name those entry points in your report.
 5. A caller outside the task's files is a gap. Report it. Do not edit it silently.
 6. A function that starts its own block and is not a real entry point is called by nothing: it is dead code. Say so instead of changing it. First search for its name: the map does not see a function that is only passed as a value, such as a sort key, a callback or a handler.
 
-In a hexagonal project every block runs inbound adapter, use case, domain, port, outbound adapter. A block that skips a layer or runs backwards is a finding.
+In a hexagonal project every block runs inbound adapter, use case, domain, port, outbound adapter. A call with nothing to decide goes from the inbound adapter to the port. A block that skips a layer or runs backwards is a finding.
 
 ## When it is missing
 
-- No `docs/agent/codemap.md`: set it up as above.
+- No `docs/agent/codemap.md`: the planner sets it up as above. An engineer without one searches for the callers, and for their callers, and says so.
 - No `codegraph` command on the machine: tell the user the install line, once. Do not install it yourself.
 - Until then, list callers with a search or the language server, then the callers of each caller, until you reach the routes, app functions and `main`s, and say that you worked without the map. A search misses calls made through an interface or a variable: where a caller is a trait's or an interface's method, search for calls to that method.

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "tiger-skills",
+  "displayName": "Tiger Skills",
+  "description": "Coding through two commands: /vibe hands the job to agents that plan, build, simplify and review it, and /manual builds it with you, step by step.",
+  "version": "11.13.0",
+  "author": {
+    "name": "arkadaz"
+  },
+  "homepage": "https://github.com/arkadaz/tiger-skills",
+  "repository": "https://github.com/arkadaz/tiger-skills",
+  "license": "MIT",
+  "keywords": [
+    "vibe",
+    "skills",
+    "coding",
+    "hexagonal-architecture",
+    "tdd",
+    "verification",
+    "code-review"
+  ]
+}

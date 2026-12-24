@@ -45,6 +45,6 @@ Names only, never values.
 
 ## Words
 
-| Word or value | Means |
-|---|---|
-| `{{status 001}}` | {{pending}} |
+| Word or value | Means | Also called |
+|---|---|---|
+| `{{Client}}` | {{who pays}} | {{customer (the user), `buyer_id` (the column)}} |

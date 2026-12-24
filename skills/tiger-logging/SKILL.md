@@ -1,6 +1,6 @@
 ---
 name: tiger-logging
-description: Logging and the audit trail the way a principal engineer does them, in any language, so that anything that happened can be traced afterwards. Two records - the log, one structured event per thing the program did, at the edge, at the right level, for the person finding out what went wrong; and the audit trail, one record per change and per refused attempt, saying who did what to which thing, when, from where and with what result, written in the same transaction as the change, never edited, never switched off. One trace id ties every line, record, call and job of a request together and is handed back to the user, so a screenshot or a support ticket leads to all of it. An error line holds enough to rebuild the case - what failed, for which thing, the inputs and the decision that led there, the version. Never a secret or personal data. Each with its smell and its fix. Use when writing or reviewing code that handles requests, jobs, errors, sign-ins, permissions, money or changes to stored data, or calls to other systems, and whenever a log line or an audit record is added.
+description: The log and the audit trail, in any language, so that anything that happened can be traced - structured events at the edge, one trace id through everything, an error line that rebuilds the case, and a record of who did what in the same transaction as the change. Use when code handles requests, jobs, errors, sign-ins, permissions, money, changes to stored data or calls to other systems, and when reviewing it.
 ---
 
 # Logging and the audit trail
@@ -18,7 +18,7 @@ The program keeps two records:
 | may be lost | a line now and then, and info lines may be sampled | never: a change without its record cannot happen |
 | tested | no, apart from "no secret here" | yes, like any behavior |
 
-A program that stores data people change, or has users who sign in, keeps both. A script, a command line tool or a batch job with no users keeps the log only.
+A program keeps both when people sign in to it, or when it charges, refunds or pays out money, or holds other people's personal data. Every other program keeps the log only: a script, a command line tool, a batch job, and an app one person uses alone with no sign-in, also when it stores data, because every record would name the same person. There, nothing below asks for an audit table or a record. A project that has an audit trail already keeps it. The trail is one table, `audit_events`, for the whole program, never one for each thing.
 
 ## One trace id for everything
 
@@ -77,74 +77,7 @@ A refusal by a business rule is a value, not a log line inside the rule. The rul
 
 ## The audit trail
 
-### What is audited
-
-| Audit this | Result |
-|---|---|
-| a record that people care about created, changed or deleted | `done` |
-| a sign-in, a sign-out, a failed sign-in, a password, key or second-factor change | `done` or `refused` |
-| an action refused: 403, and 404 for a record that belongs to someone else | `refused` |
-| a role or permission given or taken away | `done` |
-| money moving: a charge, a refund, a payout | `done`, `refused` or `failed` |
-| data exported or downloaded in bulk | `done` |
-| a setting changed by an operator | `done` |
-| an admin or support person acting as a user | with `on_behalf_of` |
-
-### What each record holds
-
-| Field | Holds |
-|---|---|
-| `at` | when, UTC, from the database |
-| `actor_id` | who: a user id, or the job's or service's name |
-| `on_behalf_of` | whose account, when someone acts as a user. Otherwise empty |
-| `action` | what, as a fixed name in the past tense: `order_cancelled`, `role_granted` |
-| `target_type`, `target_id` | to which thing |
-| `result` | `done`, `refused` or `failed` |
-| `reason` | for `refused` and `failed`: the rule or the error, by name |
-| `changes` | the fields that changed, each with its old and new value: `{"status": ["PAID", "CANCELLED"]}`. A secret or personal data shows only as changed: `{"email": "changed"}` |
-| `client` | which app and its version. The caller's address only when the spec allows it, because it is personal data in many countries |
-| `trace_id` | ties it to the log lines of the same request |
-
-### How it is kept
-
-- It is written in the same transaction as the change it records. Both land or neither does.
-- The use case builds the record, because it knows who asked, what, and how it ended, and hands it to the same port call that saves the change. The adapter writes both in one transaction. Business rules still do not log.
-- A refused or failed attempt changes nothing, so its record is written on its own, after the refusal.
-- Append only. The program connects as a role that may insert and read the table but does not own it, so it can never update or delete a row. Nothing in the code edits it. A correction is a new record.
-- Never sampled, never behind a log level, never switched off by a setting.
-- Ids, not contents. A record never holds a whole row, a secret or a personal value. That also makes it safe to keep after a person is erased: their id then points to nothing.
-- It can be read the two ways people ask: everything that happened to one thing, and everything one actor did.
-
-In Postgres, with migrations run by the owner role and the program connected as `app`:
-
-```sql
-CREATE TABLE audit_events (
-  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  at           timestamptz NOT NULL DEFAULT now(),
-  actor_id     text NOT NULL,
-  on_behalf_of text,
-  action       text NOT NULL,
-  target_type  text NOT NULL,
-  target_id    text NOT NULL,
-  result       text NOT NULL CHECK (result IN ('done', 'refused', 'failed')),
-  reason       text,
-  changes      jsonb,
-  client       text,
-  trace_id     text NOT NULL
-);
-CREATE INDEX audit_events_target ON audit_events (target_type, target_id, at);
-CREATE INDEX audit_events_actor ON audit_events (actor_id, at);
-GRANT SELECT, INSERT ON audit_events TO app;
-```
-
-A database without roles, such as SQLite, holds it with triggers instead, made with the table:
-
-```sql
-CREATE TRIGGER audit_events_no_update BEFORE UPDATE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit trail is append only'); END;
-CREATE TRIGGER audit_events_no_delete BEFORE DELETE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit trail is append only'); END;
-```
-
-When the spec asks for proof that nobody with database rights edited it, as for money, health or a regulator, the records are also copied to write-once storage.
+What is audited, what each record holds, how it is kept, and the table are in `audit.md`, in this skill's folder. Open it when you design, build or review something that belongs in the trail, in a program that keeps one: a change to stored data, a sign-in, a refused action, a permission, money, an export. The record is written in the same transaction as the change, holds ids and never contents, and is never edited.
 
 ## How to write a line
 
@@ -195,7 +128,7 @@ A user sending bad input is not an error. It is normal, and logged as info at mo
 | an error the user sees with nothing to quote to support | `traceId` in every error body |
 | "something went wrong" | which thing, to what, with which ids, and the cause |
 | an error line without the stack trace or the cause under it | log the whole chain, once |
-| a change to stored data with no audit record | the record, written in the same transaction |
+| a change to stored data with no audit record, in a program that keeps the trail | the record, written in the same transaction |
 | the audit record written after the commit, in a separate step | the same transaction, so neither lands alone |
 | an `UPDATE` or `DELETE` on the audit table, or the program owning it | insert and read only, for a role that does not own it |
 | a refused attempt that leaves no trace | a `refused` record with its reason |

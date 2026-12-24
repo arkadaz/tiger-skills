@@ -1,6 +1,6 @@
 ---
 name: tiger-performance
-description: Performance first, the way a principal engineer does it, in any language. Know how big the data is and how often the code runs, then get the big things right from the first line - the cost of each operation, the number of round trips to the database or network, memory that does not grow without limit - and leave tricks until a measurement asks for them. Each with its smell and its fix. Use when designing or writing anything that loops over data, talks to a database, a network or a disk, renders a list, or has a speed or size requirement, and when reviewing such code.
+description: Speed and size decided in the design, in any language - know how big the data is, count the cost of each step and the round trips, leave tricks until a measurement asks for them. Use when writing or reviewing anything that loops over data, talks to a database, a network or a disk, renders a list, or has a speed or size requirement.
 ---
 
 # Performance
@@ -38,7 +38,7 @@ Reaching a database, a network or a disk costs thousands of times more than work
 |---|---|
 | a query or a request inside a loop | one query or one batched request for all of them |
 | fetching rows and then filtering, sorting, counting or joining them in code | let the database do it, in the query |
-| fetching every column and every row | only the columns used, a page at a time |
+| fetching every column and every row | only the columns used, and a page at a time when the list can grow long |
 | a filter or a join on a column with no index | an index for every lookup that runs often |
 | paging by skipping rows in a large table | page from the last key seen |
 | several independent requests made one after another | start them together and wait for all |
@@ -77,6 +77,6 @@ Caching, running things in parallel, a hand-made data structure, skipping a safe
 ## Prove it
 
 - A speed or size limit in the spec has a check that measures it and fails when it is missed.
-- Code that reaches a database has a test that counts the queries, so a query in a loop shows as a failure.
+- Code that runs queries for many things at once has a test that counts the queries, so a query in a loop shows as a failure.
 - Code that loops over data is run once at a realistic size before it is called done. A step that grows with the square is invisible at ten items and fatal at a million.
 - Never trade correctness for speed. A fast wrong answer is a bug.

@@ -1,6 +1,6 @@
 ---
 name: tiger-system-design
-description: Designing a system the way a principal engineer does. Architecture is the shape of the system plus the reasons for it. Find the real goal and the one quality that matters most, say the limits out loud, sketch it, weigh at least two options including doing nothing, and record the decision with what it gives up and when to look again. Start from the simplest shape that meets the need - one deployable in modules, one Postgres, plain HTTP calls, containers, one region - and move off it only on a measured trigger. Covers the qualities and their price, sync versus async, data, cloud, resilience, security, delivery, observability, splitting services, and the smells of each. Use when designing a new system, a new service, or a change to how the parts fit together, and when reviewing such a design.
+description: Designing a system the way a principal engineer does - the real goal and the quality that wins, a sketch, at least two options with doing nothing among them, and a recorded decision with its trigger, starting from the simplest shape that works. Use when designing a new system or service, or a change to how the parts fit together, and when reviewing such a design.
 ---
 
 # System design
@@ -17,7 +17,7 @@ For every architectural decision, small or large:
 2. **Ask the user.** Ask why until you reach the real goal: a deadline, a customer, a cost, a rule. Then get the qualities that matter, as numbers, and the limits. These are questions for the user, never your guess: go through the playbook in `tiger-grill`, round by round, one question at a time, each with the answer you recommend. The recommended answer is the line from "Start here" below, so a user who agrees builds the simplest system that works. Skip only what the docs, the code or an earlier answer already settle. Write the result as two lines in the spec:
    - `Optimizing for: <the one or two qualities that win>`
    - `Not optimizing for: <what is given up on purpose, and what that costs>`
-3. **Sketch.** A few named boxes and arrows, at the level of things that run: the app, the backend, the database, each outside system. Every box has a name and a kind. Every arrow says what it carries and how: `app → backend: HTTPS, JSON`. Draw it inside a code block, like the decision tree.
+3. **Sketch.** A few named boxes and arrows, at the level of things that run: the app, the backend, the database, each outside system. Every box has a name and a kind. Every arrow says what it carries and how: `app → backend: HTTPS, JSON`. Draw it inside a code block, like the decision tree. The full pictures for people, with every detail, are made as `picture.md` in this skill's folder says.
 4. **Options.** For each box that needs a choice, at least two real options. One of them is always the simplest that could work, and doing nothing is always considered. Each option is judged against the two lines from step 2, not against what is fashionable.
 5. **Decide and record.** Write what was chosen, why, what it gives up, and the trigger that would make you look again. See "Record the decision".
 
@@ -30,7 +30,7 @@ The defaults for a new system. Each line holds until its trigger is measured, or
 | Part | Start with | Move off it only when |
 |---|---|---|
 | Shape | one deployable, in modules, hexagonal inside (`tiger-hexagonal`) | see "Splitting a service" |
-| Data | one Postgres. JSON columns for fields that vary, `pgvector` for embeddings. Normalized, with constraints and native types | a measured limit the user names, such as a write rate one Postgres cannot take |
+| Data | one Postgres. A `jsonb` column only for fields that differ from row to row and that no query filters on, `pgvector` for embeddings. Normalized, with constraints and native types, and as few tables and columns as rule 13 of `tiger-code-quality` allows | a measured limit the user names, such as a write rate one Postgres cannot take |
 | Calls between parts | a plain synchronous HTTP call | see "Sync or async" |
 | Work that can wait | a row in a Postgres job table, picked up by a worker | the job table is measured too slow, or many independent consumers exist today |
 | Running it | one container image per service, compose on this machine, the same images in the cloud through Terraform (`tiger-fullstack`, `tiger-terraform`) | — |

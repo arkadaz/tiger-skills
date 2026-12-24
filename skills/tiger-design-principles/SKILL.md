@@ -1,6 +1,6 @@
 ---
 name: tiger-design-principles
-description: The design principles a principal engineer shapes code with, in any language - start simple, one reason to change, one home for every rule, low coupling, hide what varies, small interfaces owned by the caller, composition over inheritance, no surprises, contracts and invariants, and choosing what is easy to undo. Each with the smell that shows it is broken and the fix. Use when designing a change, deciding where something belongs or how to split it, and when reviewing the structure of code.
+description: The principles a principal engineer shapes code with, each with the smell that shows it is broken and the fix - start simple, one reason to change, one home for every rule, low coupling, small interfaces, no surprises. Use when designing a change, deciding where something belongs or how to split it, and when reviewing structure.
 ---
 
 # Design principles

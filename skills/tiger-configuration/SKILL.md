@@ -1,6 +1,6 @@
 ---
 name: tiger-configuration
-description: Configuration the way a principal engineer does it, in any language. Everything that differs between environments or that an operator may need to change lives outside the code, is read once at startup into one typed settings value, is checked there so a bad setting stops the program at once, has a safe default where one exists, and keeps secrets out of the code and the repository. Each with its smell and its fix. Use when code needs an address, a credential, a limit, a timeout, a feature switch or any value that changes between machines, and when reviewing such code.
+description: Configuration in any language - what is a setting and what is not, one typed value read and checked at startup, safe defaults, secrets kept out of the code. Use when code needs an address, a credential, a limit, a timeout, a feature switch or any value that changes between machines, and when reviewing such code.
 ---
 
 # Configuration

@@ -1,6 +1,6 @@
 ---
 name: tiger-refactoring
-description: How a principal engineer changes the shape of existing code without changing what it does - tests green first, one small named move at a time, a structure change never mixed with a behavior change, and the right move for each smell such as extract, inline, rename, move, split, guard, introduce a named type, remove what is dead. Use when cleaning up code, when a change is hard to make, when a function or module has grown too large, and in every refactor.
+description: Changing the shape of existing code without changing what it does - tests green first, one small named move at a time, the right move for each smell. Use when cleaning up code, when a change is hard to make, when a function or module has grown too large, and in every refactor.
 ---
 
 # Refactoring

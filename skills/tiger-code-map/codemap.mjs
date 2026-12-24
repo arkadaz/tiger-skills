@@ -9,6 +9,15 @@ if (process.argv[2] === "--human") {
   process.exit(0);
 }
 
+const questions = { reach: whatReaches, callers: whoCalls, calls: whatItCalls, threads: whatStartsThreads };
+
+if (questions[process.argv[2]]) {
+  const map = readFileSync("docs/agent/codemap.md", "utf8").replaceAll("\r", "").split("\n## Functions")[0];
+  const answer = questions[process.argv[2]](callLines(map), process.argv.slice(3));
+  console.log(answer.join("\n") || "nothing found: search the map for the exact name");
+  process.exit(0);
+}
+
 const database = new DatabaseSync(".codegraph/codegraph.db", { readOnly: true });
 
 const isLeftOut = (path) =>
@@ -1168,4 +1177,68 @@ else overview();
     "</html>",
     "",
   ].join("\n");
+}
+
+function callLines(map) {
+  const chain = [];
+  return map.split("\n").filter((line) => line.trim()).map((line) => {
+    const text = line.trimStart();
+    const depth = (line.length - text.length) / 2;
+    const end = text.indexOf("]") + 1 || text.length;
+    const call = { depth, text, step: text.slice(0, end), mark: text.slice(end).replace(/  \.\.\.$/, ""), caller: chain[depth - 1] };
+    chain[depth] = call.step;
+    return call;
+  });
+}
+
+function callersByStep(lines) {
+  const callers = new Map();
+  for (const { step, mark, caller } of lines) {
+    if (!callers.has(step)) callers.set(step, new Map());
+    if (caller && !callers.get(step).has(caller)) callers.get(step).set(caller, mark);
+  }
+  return callers;
+}
+
+function stepsNamed(callers, name) {
+  return [...callers.keys()].filter((step) => step.startsWith(`${name}  [`));
+}
+
+function whatReaches(lines, names) {
+  const callers = callersByStep(lines.filter(({ text }) => !text.endsWith("(guess)")));
+  return names.flatMap((name) => {
+    const reached = new Set(stepsNamed(callers, name));
+    if (reached.size === 0) return [`${name}: not in the map`];
+    for (const step of reached) for (const caller of callers.get(step)?.keys() ?? []) reached.add(caller);
+    const entries = [...reached].filter((step) => !callers.get(step)?.size).sort();
+    return [`${name}: ${reached.size - 1} functions can reach it, from`, ...entries.map((entry) => `  ${entry}`)];
+  });
+}
+
+function whoCalls(lines, [name, levels = 99]) {
+  const callersOf = callersByStep(lines);
+  const shown = new Set();
+  const climb = (step, mark, depth) => {
+    const line = `${"  ".repeat(depth)}${step}${mark}`;
+    if (shown.has(step)) return [`${line}  ...`];
+    if (depth >= levels) return [line];
+    shown.add(step);
+    return [line, ...[...callersOf.get(step) ?? []].flatMap(([caller, callerMark]) => climb(caller, callerMark, depth + 1))];
+  };
+  return stepsNamed(callersOf, name).flatMap((step) => climb(step, "", 0));
+}
+
+function whatItCalls(lines, [name, levels = 3]) {
+  const start = lines.findIndex(({ text }) => text.startsWith(`${name}  [`) && !/\.\.\.$|\(guess\)$/.test(text));
+  if (start < 0) return [];
+  const top = lines[start].depth;
+  const after = lines.findIndex(({ depth }, at) => at > start && depth <= top);
+  return lines
+    .slice(start, after < 0 ? undefined : after)
+    .filter(({ depth }) => depth <= top + Number(levels))
+    .map(({ depth, text }) => "  ".repeat(depth - top) + text);
+}
+
+function whatStartsThreads(lines) {
+  return [...new Set(lines.filter(({ mark }) => mark.includes("(new thread)")).map(({ caller, text }) => `${caller}  starts  ${text}`))].sort();
 }

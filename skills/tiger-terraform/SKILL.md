@@ -1,6 +1,6 @@
 ---
 name: tiger-terraform
-description: Infrastructure the way a principal engineer does it, on any cloud, in Terraform and, when the project has a cluster, Kubernetes with Argo CD. The newest stable version of everything, looked up and then pinned, and code and plans simple enough for a person to inspect. Covers the layout of infra/, state, variables, the network (VPC, subnets, access rules), secrets and Vault, Kubernetes (GKE, EKS), GitOps, machine learning jobs, least privilege, nothing public by default, the menu of parts with what to start with and when to add more, and a plan shown in plain words before any apply. Use when adding or changing cloud resources, networking, permissions, databases, queues, storage, clusters, Kubernetes files, GitOps or deployment setup, and when reviewing them.
+description: Infrastructure as code on any cloud - Terraform, networks, secrets, Kubernetes with Argo CD, the newest versions looked up and pinned, and a plan shown in plain words before any apply. Use when adding, changing or reviewing cloud resources, networking, permissions, databases, queues, storage, clusters, GitOps or deployment setup.
 ---
 
 # Infrastructure
@@ -19,7 +19,7 @@ The rules of `tiger-code-quality` hold here too: reuse first, plain names, no co
 ## You never apply
 
 - You write the code and produce the plan. You never run `terraform apply`, `terraform destroy`, `kubectl apply`, `helm install` or `argocd app sync` unless the user asks for it in this conversation.
-- With GitOps a merge is an apply. Never merge or push to the branch Argo CD watches.
+- With GitOps a push is an apply. Never push to the branch Argo CD watches.
 - A plan that destroys or replaces anything that holds data, such as a database, a bucket, a volume or a queue, stops the work. Show the user that line and ask.
 - A plan is read line by line. "It planned without errors" is not a review.
 
@@ -197,31 +197,7 @@ Vault only for what the cloud's store cannot do: several clouds, your own server
 
 ## Kubernetes
 
-Only when many services need one, as `tiger-system-design` says. Otherwise a managed container service.
-
-- **Terraform builds the cluster, and the files in `k8s/` run what is in it.** Never both in one apply: no `kubernetes_*` or `helm_release` resource in `cloud/`.
-- **The cloud runs the machines**: GKE Autopilot, EKS Auto Mode. Private nodes. The newest version the cloud supports, or GKE's `REGULAR` channel.
-- **Plain YAML with Kustomize**, which `kubectl` has built in, for our own programs. `base/` has a folder per service. `dev/` and `prod/` hold only their differences: the namespace, the image version, the number of copies. Helm only to install other people's software, with the chart's version pinned.
-- **The entry is the Gateway API**, with the cloud's own controller. Never Ingress NGINX: it is retired and gets no more security fixes.
-- **Secrets come from the cloud's secret store through External Secrets.** Git holds the name of a secret, never its value.
-- **What Terraform makes, the cluster must find.** Use a name you know before it exists: a private DNS name for the database, a bucket or account name that follows the pattern. Write the same name in both places. What only exists afterwards goes from Terraform into the secret store, and External Secrets reads it. Never leave a "fill this in later" text in a file.
-- **Every program** has a readiness check, a CPU and memory request, a memory limit, its own service account, an image pinned to a version, and runs without root, without extra rights and with a read-only disk. At least two copies in production. A network policy lets in only who calls it. When nothing says who calls whom, that is a question for the user: never leave the policies out without saying so.
-
-### GitOps with Argo CD
-
-```
-CI builds the image, tests it, scans it, and opens a pull request with its version
-└─ a person merges it, and Argo CD sees the change
-   ├─ dev     applied at once
-   └─ prod    waits for a person to press sync
-```
-
-- Argo CD runs inside the cluster and reads `infra/k8s/` from git, so its screen shows what runs and what differs. `k8s/argocd/` holds Argo CD itself and one `Application` per environment: dev with `automated` sync, prod without.
-- One cluster per environment, each with its own Argo CD.
-- The first install is one command, which the user runs. After that Argo CD looks after itself.
-- To bring a service to production, change one line: its `newTag` in `k8s/prod/kustomization.yaml`. To go back, revert that commit.
-- CI never holds a key to the cluster.
-- Terraform stays outside Argo CD. Its plan is read and applied by a person.
+Only when many services need one, as `tiger-system-design` says. Otherwise a managed container service. When there is a cluster, or the request asks for one, open `kubernetes.md`, in this skill's folder, before you write anything: the split between Terraform and `k8s/`, what every program in the cluster has, and GitOps with Argo CD.
 
 ## The menu
 

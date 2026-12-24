@@ -1,6 +1,6 @@
 ---
 name: tiger-hexagonal
-description: Hexagonal architecture, also called ports and adapters. Business rules in the middle, everything that touches the outside world at the edge, every file in the folder of its layer, imports pointing inward only. Covers where each kind of code goes, tests by layer, the architecture check that fails on a file outside its layer, and moving an existing or framework project into the shape. Use when designing, placing, moving or reviewing code structure.
+description: Hexagonal architecture, also called ports and adapters - business rules in the middle, the outside world at the edge, every file in the folder of its layer, imports pointing inward only, and a check that fails when they do not. Use when designing, placing, moving or reviewing code structure.
 ---
 
 # Hexagonal architecture
@@ -25,7 +25,7 @@ src/
 - A part of a bigger project has the same folders inside it: `crates/backend/src/adapters/inbound/notes.rs`.
 - A whole crate or package can be one layer when its folder is named for the layer: `crates/domain/`.
 - Outside the layer folders sit only the wiring and the tests. The wiring is `main`, the settings it reads, and the files that only declare modules, such as `lib.rs`, `mod.rs` and `__init__.py`.
-- A program of one source file is the one exception: a pure function for the rule and a thin `main` for input and output, in that one file, which the check names. It gets the folders when it gets a second source file.
+- A program of one source file is the one exception: a pure function for the rule and a thin `main` for input and output, in that one file, which the check names. It gets the folders when it gets a second source file, or when that file passes about 200 lines: then it is not small any more, and nobody can take it in at one look.
 
 **Rule two: imports point inward.** `adapters → application → domain`. Adapters never import each other.
 
@@ -43,15 +43,15 @@ The domain is free to use the language and the pure parts of its standard librar
 | SQL, HTTP calls, file reads, controllers, ORM models | adapters |
 | reading config, connecting the parts | main |
 
-An inbound adapter does three things: read the input, call one use case, format the answer. An outbound adapter implements one port.
+An inbound adapter does three things: read the input, make one call, to a use case or to the port when there is nothing to decide, and format the answer. An outbound adapter implements one port.
 
 ## Keep it small
 
-- A port exists only where the code touches the outside world. A pure function needs no interface. One port per outside system, with only the calls the use cases make, and no factory to pick its adapter: `main` builds it.
-- A use case is one function or one small class. No base classes, no generic "service".
-- Domain data has a named type with its fields: an order is an `Order`, never a bare dict. The types are plain data and functions. ORM models stay in the adapter; convert at the edge.
+- A port exists only where the code touches the outside world. A pure function needs no interface. One port per outside system, and for a database one per kind of thing it keeps, such as `OrderStore`, each in its own file, with only the calls the use cases make, and no factory to pick its adapter: `main` builds it.
+- A use case is one function or one small class. No base classes, no generic "service", no interface in front of it. It exists when there is something to decide, check, record or do in more than one step; checking the caller against the owner is such a check. A call with none of these goes from the inbound adapter straight to the port.
+- Domain data has a named type with its fields: an order is an `Order`, never a bare dict. The types are plain data and functions. The outbound adapter builds that type straight from the query's result. A row type or ORM model exists only when the library forces one, and stays in the adapter. One thing has one type: no command object, copy or mapper that repeats it field for field. Only the API's request and response types are apart, because they limit what goes in and out.
 - Let the database do database work inside the outbound adapter: constraints, transactions, one query instead of a loop.
-- A small program still separates the two: one pure function for the logic, one thin `main` for input and output. That is the whole hexagon. Do not add folders for fifty lines.
+- A small program still separates the two: one pure function for the logic, one thin `main` for input and output. That is the whole hexagon. Do not add folders for fifty lines, and do not keep five hundred in one file to save folders.
 
 ## Existing projects
 
@@ -95,6 +95,7 @@ The first search prints every file that is outside the layers. While it prints a
 
 | You see | Do this |
 |---|---|
+| a port takes or returns a database row, a request object or a driver's type | it takes and returns domain types |
 | a source file outside the folder of its layer | move it there, as "Existing projects" says |
 | a port in the domain | move it to `application/ports/` |
 | the domain imports a framework or a driver | move the I/O to an adapter behind a port |
